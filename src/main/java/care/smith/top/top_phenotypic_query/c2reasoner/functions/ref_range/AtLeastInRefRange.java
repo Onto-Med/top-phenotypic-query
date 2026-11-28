@@ -11,7 +11,6 @@ import care.smith.top.top_phenotypic_query.c2reasoner.C2R;
 import care.smith.top.top_phenotypic_query.c2reasoner.Exceptions;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.FunctionEntity;
 import care.smith.top.top_phenotypic_query.ucum.UnitConverter;
-import care.smith.top.top_phenotypic_query.util.Expressions;
 import care.smith.top.top_phenotypic_query.util.Values;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
@@ -118,7 +117,15 @@ public class AtLeastInRefRange extends FunctionEntity {
     Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args);
 
     List<Value> vals = args.get(0).getValues();
-    int num = (args.size() > 1) ? Expressions.getNumberValue(args.get(1)).intValue() : 1;
+    int num =
+        (args.size() > 1)
+            ? Exceptions.checkArgumentValue(
+                    getFunction(),
+                    n -> n.compareTo(BigDecimal.ONE) >= 0,
+                    "must be >= 1",
+                    args.get(1))
+                .intValue()
+            : 1;
 
     int validValues = 0;
     int hits = 0;

@@ -107,4 +107,15 @@ public class Exceptions {
         || it != Phenotypes.getUnrestrictedPhenotypeItemType(c2r.getPhenotype(arg.getEntityId())))
       throw new ArithmeticException(String.format(msg, argNum, f.getId(), it));
   }
+
+  public static BigDecimal checkArgumentValue(
+      ExpressionFunction f, Predicate<BigDecimal> condition, String requirement, Expression arg) {
+    BigDecimal val = Expressions.getNumberValue(arg);
+    if (val != null && !condition.test(val)) {
+      String msg = "The argument '%s' has an invalid value (%s) for the function '%s'!";
+      throw new ArithmeticException(
+          String.format(msg, Expressions.toStringValues(arg), requirement, f.getId()));
+    }
+    return val;
+  }
 }
