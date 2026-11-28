@@ -27,23 +27,23 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>1</b></td>
- *   <td>The defined minimum number of values falls within the reference range.</td>
+ *   <td>At least the specified minimum number of values within the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>0</b></td>
- *   <td>The defined minimum number of values does not fall within the reference range.</td>
+ *   <td>Less than the specified minimum number of values within the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>No values available.</td>
+ *   <td>Missing values</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>No reference range available.</td>
+ *   <td>Missing reference ranges</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Conversion of measurement units not possible.</td>
+ *   <td>Failed units conversion</td>
  * </tr>
  * </table>
  *
@@ -118,23 +118,22 @@ public class AtLeastInRefRange extends FunctionEntity {
     Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args);
 
     List<Value> vals = args.get(0).getValues();
-    int num = 1;
-    if (args.size() > 1) num = Expressions.getNumberValue(args.get(1)).intValue();
+    int num = (args.size() > 1) ? Expressions.getNumberValue(args.get(1)).intValue() : 1;
 
+    int validValues = 0;
     int hits = 0;
-    boolean valueExists = false;
-    boolean referenceExists = true;
-    boolean conversionPossible = true;
+    int missingRefCount = 0;
+    int failedConvCount = 0;
 
     for (Value v : vals) {
       BigDecimal origVal = Values.getFieldNumberValue(v, "origVal");
       if (origVal == null) continue;
-      valueExists = true;
+      validValues++;
 
       BigDecimal refLowVal = Values.getFieldNumberValue(v, "refLowVal");
       BigDecimal refHighVal = Values.getFieldNumberValue(v, "refHighVal");
       if (refLowVal == null && refHighVal == null) {
-        referenceExists = false;
+        missingRefCount++;
         continue;
       }
 
@@ -145,15 +144,22 @@ public class AtLeastInRefRange extends FunctionEntity {
       Result res =
           new RefRange(origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit).inRange();
 
-      if (res == Result.IN_RANGE) {
-        hits++;
-        if (hits >= num) return Exp.of(1);
-      } else if (res == Result.CONVERSION_NOT_POSSIBLE) conversionPossible = false;
+      switch (res) {
+        case IN_RANGE -> {
+          if (++hits >= num) return Exp.of(1);
+        }
+        case CONVERSION_NOT_POSSIBLE -> failedConvCount++;
+        case NOT_IN_RANGE -> {}
+      }
     }
 
-    if (!valueExists) return Exp.of(-1);
-    if (!referenceExists) return Exp.of(-2);
-    if (!conversionPossible) return Exp.of(-3);
+    if (validValues < num) return Exp.of(-1);
+
+    int unknowns = missingRefCount + failedConvCount;
+    if (hits + unknowns < num) return Exp.of(0);
+
+    if (missingRefCount > 0) return Exp.of(-2);
+    if (failedConvCount > 0) return Exp.of(-3);
 
     return Exp.of(0);
   }
@@ -174,34 +180,34 @@ public class AtLeastInRefRange extends FunctionEntity {
       return (refHighUnit != null) ? refHighUnit : refLowUnit;
     }
 
-    private boolean conversionRequired() {
-      return origUnit != null
-          && ((refLowUnit != null && !UnitConverter.equals(origUnit, refLowUnit))
-              || (refHighUnit != null && !UnitConverter.equals(origUnit, refHighUnit)));
-    }
-
     private Result inRange() {
-      if (!conversionRequired()) {
-        if (refLowVal != null && origVal.compareTo(refLowVal) < 0) return Result.NOT_IN_RANGE;
-        if (refHighVal != null && origVal.compareTo(refHighVal) > 0) return Result.NOT_IN_RANGE;
-        return Result.IN_RANGE;
-      }
+      String lowUnit = getLowUnit();
+      String highUnit = getHighUnit();
+      Optional<BigDecimal> valInLowUnit = null;
 
       if (refLowVal != null) {
-        Optional<BigDecimal> conv =
-            UnitConverter.get().convertDirect(origVal, origUnit, getLowUnit());
-        if (conv.isEmpty()) return Result.CONVERSION_NOT_POSSIBLE;
-        if (origVal.compareTo(conv.get()) < 0) return Result.NOT_IN_RANGE;
+        valInLowUnit = toTargetUnit(origVal, origUnit, lowUnit);
+        if (valInLowUnit.isEmpty()) return Result.CONVERSION_NOT_POSSIBLE;
+        if (valInLowUnit.get().compareTo(refLowVal) < 0) return Result.NOT_IN_RANGE;
       }
 
       if (refHighVal != null) {
-        Optional<BigDecimal> conv =
-            UnitConverter.get().convertDirect(origVal, origUnit, getHighUnit());
-        if (conv.isEmpty()) return Result.CONVERSION_NOT_POSSIBLE;
-        if (origVal.compareTo(conv.get()) < 0) return Result.NOT_IN_RANGE;
+        Optional<BigDecimal> valInHighUnit =
+            (valInLowUnit != null && UnitConverter.equals(lowUnit, highUnit))
+                ? valInLowUnit
+                : toTargetUnit(origVal, origUnit, highUnit);
+        if (valInHighUnit.isEmpty()) return Result.CONVERSION_NOT_POSSIBLE;
+        if (valInHighUnit.get().compareTo(refHighVal) > 0) return Result.NOT_IN_RANGE;
       }
 
       return Result.IN_RANGE;
+    }
+
+    private static Optional<BigDecimal> toTargetUnit(
+        BigDecimal value, String sourceUnit, String targetUnit) {
+      if (sourceUnit == null || targetUnit == null || UnitConverter.equals(sourceUnit, targetUnit))
+        return Optional.of(value);
+      return UnitConverter.get().convert(value, sourceUnit, targetUnit);
     }
   }
 

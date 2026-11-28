@@ -124,7 +124,7 @@ public class UnitConverter {
    * Converts a measured laboratory value from a source unit into a target unit using the 3-step
    * pipeline: (1) normalise to UCUM, (2) direct conversion, (3) bidirectional factor bridge.
    */
-  public Optional<BigDecimal> convertLabUnits(
+  public Optional<BigDecimal> convert(
       BigDecimal measuredValue,
       String measuredUnitRaw,
       String targetUnitRaw,
@@ -171,9 +171,9 @@ public class UnitConverter {
   }
 
   /** Convenience overload for direct unit conversions without a bridge factor. */
-  public Optional<BigDecimal> convertLabUnits(
+  public Optional<BigDecimal> convert(
       BigDecimal measuredValue, String measuredUnit, String targetUnit) {
-    return convertLabUnits(measuredValue, measuredUnit, targetUnit, null, null, null);
+    return convert(measuredValue, measuredUnit, targetUnit, null, null, null);
   }
 
   /** Checks whether a raw unit string can be normalised into a valid UCUM unit. */

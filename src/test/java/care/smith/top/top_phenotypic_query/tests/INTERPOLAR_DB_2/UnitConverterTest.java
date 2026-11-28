@@ -151,12 +151,12 @@ class UnitConverterTest {
       // 100 mg/dL = 1 g/L
       assertEquals(
           Optional.of(new BigDecimal("1")),
-          converter.convertLabUnits(new BigDecimal("100"), "mg/dL", "g/L"));
+          converter.convert(new BigDecimal("100"), "mg/dL", "g/L"));
 
       // 2 g/L = 2000 mg/L (verifies scale is 0 rather than -3 / 2E+3)
       assertEquals(
           Optional.of(new BigDecimal("2000")),
-          converter.convertLabUnits(new BigDecimal("2"), "g/L", "mg/L"));
+          converter.convert(new BigDecimal("2"), "g/L", "mg/L"));
     }
 
     /**
@@ -168,12 +168,12 @@ class UnitConverterTest {
       // Systolic blood pressure: 120 mm[Hg] = 15.99864 kPa (UCUM defines 1 mm[Hg] = 133.322 Pa)
       assertEquals(
           Optional.of(new BigDecimal("15.99864")),
-          converter.convertLabUnits(new BigDecimal("120"), "mm[Hg]", "kPa"));
+          converter.convert(new BigDecimal("120"), "mm[Hg]", "kPa"));
 
       // Body height: 180 cm = 1.8 m
       assertEquals(
           Optional.of(new BigDecimal("1.8")),
-          converter.convertLabUnits(new BigDecimal("180"), "cm", "m"));
+          converter.convert(new BigDecimal("180"), "cm", "m"));
     }
 
     /**
@@ -185,20 +185,20 @@ class UnitConverterTest {
       // Body temperature: 37 °C = 98.6 °F = 310.15 K
       assertEquals(
           Optional.of(new BigDecimal("98.6")),
-          converter.convertLabUnits(new BigDecimal("37"), "Cel", "[degF]"));
+          converter.convert(new BigDecimal("37"), "Cel", "[degF]"));
 
       assertEquals(
           Optional.of(new BigDecimal("310.15")),
-          converter.convertLabUnits(new BigDecimal("37"), "Cel", "K"));
+          converter.convert(new BigDecimal("37"), "Cel", "K"));
 
       assertEquals(
           Optional.of(new BigDecimal("37")),
-          converter.convertLabUnits(new BigDecimal("98.6"), "[degF]", "Cel"));
+          converter.convert(new BigDecimal("98.6"), "[degF]", "Cel"));
 
       // Systolic blood pressure: 120 mm[Hg] = 15.99864 kPa (UCUM defines 1 mm[Hg] = 133.322 Pa)
       assertEquals(
           Optional.of(new BigDecimal("15.99864")),
-          converter.convertLabUnits(new BigDecimal("120"), "mm[Hg]", "kPa"));
+          converter.convert(new BigDecimal("120"), "mm[Hg]", "kPa"));
     }
 
     /**
@@ -210,17 +210,17 @@ class UnitConverterTest {
       // Direct equivalence: 50 U/L == 50 [IU]/L
       assertEquals(
           Optional.of(new BigDecimal("50")),
-          converter.convertLabUnits(new BigDecimal("50"), "U/L", "[IU]/L"));
+          converter.convert(new BigDecimal("50"), "U/L", "[IU]/L"));
 
       // Prefix scaling in numerator: 2 kU/min = 2000 [IU]/min
       assertEquals(
           Optional.of(new BigDecimal("2000")),
-          converter.convertLabUnits(new BigDecimal("2"), "kU/min", "[IU]/min"));
+          converter.convert(new BigDecimal("2"), "kU/min", "[IU]/min"));
 
       // Combined prefix scaling in numerator and denominator: 500 mU/g = 500 [IU]/kg
       assertEquals(
           Optional.of(new BigDecimal("500")),
-          converter.convertLabUnits(new BigDecimal("500"), "mU/g", "[IU]/kg"));
+          converter.convert(new BigDecimal("500"), "mU/g", "[IU]/kg"));
     }
 
     /**
@@ -229,7 +229,7 @@ class UnitConverterTest {
      */
     @Test
     void returnsEmptyForIncompatibleDimensionsWithoutFactor() {
-      assertTrue(converter.convertLabUnits(new BigDecimal("100"), "mg/dL", "mmol/L").isEmpty());
+      assertTrue(converter.convert(new BigDecimal("100"), "mg/dL", "mmol/L").isEmpty());
       assertTrue(converter.convertDirect(new BigDecimal("100"), "mg/dL", "mmol/L").isEmpty());
     }
 
@@ -240,7 +240,7 @@ class UnitConverterTest {
     void handlesZeroValueCorrectly() {
       assertEquals(
           Optional.of(BigDecimal.ZERO),
-          converter.convertLabUnits(new BigDecimal("0.00"), "mg/dL", "g/L"));
+          converter.convert(new BigDecimal("0.00"), "mg/dL", "g/L"));
     }
 
     /**
@@ -252,30 +252,30 @@ class UnitConverterTest {
       // Unbracketed pressure: 120 mmHg == 120 mm[Hg] = 15.99864 kPa
       assertEquals(
           Optional.of(new BigDecimal("15.99864")),
-          converter.convertLabUnits(new BigDecimal("120"), "mmHg", "kPa"));
+          converter.convert(new BigDecimal("120"), "mmHg", "kPa"));
 
       // Osmolarity: 300 mOsm/kg = 0.3 osm/kg
       assertEquals(
           Optional.of(new BigDecimal("0.3")),
-          converter.convertLabUnits(new BigDecimal("300"), "mOsm/kg", "osm/kg"));
+          converter.convert(new BigDecimal("300"), "mOsm/kg", "osm/kg"));
 
       // Temperature aliases: 37 degC = 98.6 degF
       assertEquals(
           Optional.of(new BigDecimal("98.6")),
-          converter.convertLabUnits(new BigDecimal("37"), "degC", "degF"));
+          converter.convert(new BigDecimal("37"), "degC", "degF"));
 
       // Clinical shorthand aliases: 500 mcg/mcL = 500000 mg/L (500 g/L), 120 mL/hr = 2 mL/min, 2.5
       // ccm = 2.5 mL
       assertEquals(
           Optional.of(new BigDecimal("500000")),
-          converter.convertLabUnits(new BigDecimal("500"), "mcg/mcL", "mg/L"));
+          converter.convert(new BigDecimal("500"), "mcg/mcL", "mg/L"));
 
       assertEquals(
           Optional.of(new BigDecimal("2")),
-          converter.convertLabUnits(new BigDecimal("120"), "mL/hr", "mL/min"));
+          converter.convert(new BigDecimal("120"), "mL/hr", "mL/min"));
       assertEquals(
           Optional.of(new BigDecimal("2.5")),
-          converter.convertLabUnits(new BigDecimal("2.5"), "ccm", "mL"));
+          converter.convert(new BigDecimal("2.5"), "ccm", "mL"));
     }
   }
 
@@ -299,7 +299,7 @@ class UnitConverterTest {
     void convertsForwardWithIntermediateUnitScaling() {
       assertEquals(
           Optional.of(new BigDecimal("5550")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("1"), "g/L", "umol/L", glucoseFactor, "mg/dL", "mmol/L"));
     }
 
@@ -311,7 +311,7 @@ class UnitConverterTest {
     void convertsBackwardWithIntermediateUnitScaling() {
       assertEquals(
           Optional.of(new BigDecimal("1")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("5550"), "umol/L", "g/L", glucoseFactor, "mg/dL", "mmol/L"));
     }
 
@@ -326,13 +326,13 @@ class UnitConverterTest {
       // Forward: 10 ug/L (= 10 ng/mL) -> (* 21.2) -> 212 m[IU]/L -> 0.212 U/L
       assertEquals(
           Optional.of(new BigDecimal("0.212")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("10"), "ug/L", "U/L", prolactinFactor, "ng/mL", "m[IU]/L"));
 
       // Reverse: 0.212 U/L (= 212 m[IU]/L) -> (/ 21.2) -> 10 ng/mL -> 10 ug/L
       assertEquals(
           Optional.of(new BigDecimal("10")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("0.212"), "U/L", "ug/L", prolactinFactor, "ng/mL", "m[IU]/L"));
     }
 
@@ -366,13 +366,13 @@ class UnitConverterTest {
       // Forward: 50 mcg/dL (= 500 ug/L = 500000 ng/L) -> (* 0.738) -> 369000 pmol/L -> 369 nmol/L
       assertEquals(
           Optional.of(new BigDecimal("369")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("50"), "mcg/dL", "nmol/L", b12Factor, "pg/mL", "pmol/L"));
 
       // Reverse: 369 nmol/L (= 369000 pmol/L) -> (/ 0.738) -> 500000 pg/mL -> 50 mcg/dL
       assertEquals(
           Optional.of(new BigDecimal("50")),
-          converter.convertLabUnits(
+          converter.convert(
               new BigDecimal("369"), "nmol/L", "mcg/dL", b12Factor, "pg/mL", "pmol/L"));
     }
   }
@@ -386,7 +386,7 @@ class UnitConverterTest {
     /** Verifies that a {@code null} measured value yields {@link Optional#empty()}. */
     @Test
     void returnsEmptyWhenMeasuredValueIsNull() {
-      assertTrue(converter.convertLabUnits(null, "mg/dL", "g/L").isEmpty());
+      assertTrue(converter.convert(null, "mg/dL", "g/L").isEmpty());
     }
 
     /**
@@ -397,10 +397,10 @@ class UnitConverterTest {
     void returnsNormalisedUnchangedValueWhenTargetUnitIsMissing() {
       assertEquals(
           Optional.of(new BigDecimal("42")),
-          converter.convertLabUnits(new BigDecimal("42.00"), "mg/dL", null));
+          converter.convert(new BigDecimal("42.00"), "mg/dL", null));
       assertEquals(
           Optional.of(new BigDecimal("42.5")),
-          converter.convertLabUnits(new BigDecimal("42.50"), "mg/dL", "   "));
+          converter.convert(new BigDecimal("42.50"), "mg/dL", "   "));
     }
 
     /**
