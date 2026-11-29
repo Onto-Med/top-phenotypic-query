@@ -115,8 +115,9 @@ public class AtLeastInRefRange extends RefRangeFunction {
                 .intValue()
             : 1;
 
-    RefRangeStats stats = RefRangeStats.evaluate(vals);
-    if (stats.validValues() < num) return Exp.of(-1);
+    RefRangeStats stats = RefRangeStats.evaluate(vals, (hits, _) -> hits >= num);
+
+    if (stats.validValues() == 0) return Exp.of(-1);
     if (stats.hits() >= num) return Exp.of(1);
     if (stats.hits() + stats.unknowns() < num) return Exp.of(0);
     if (stats.missingRefCount() > 0) return Exp.of(-2);

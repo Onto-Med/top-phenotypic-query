@@ -10,11 +10,20 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 record RefRangeStats(
     int validValues, int hits, int misses, int missingRefCount, int failedConvCount) {
 
+  @FunctionalInterface
+  interface StopCondition {
+    boolean shouldStop(int hits, int misses);
+  }
+
   int unknowns() {
     return missingRefCount + failedConvCount;
   }
 
   static RefRangeStats evaluate(List<Value> vals) {
+    return evaluate(vals, null);
+  }
+
+  static RefRangeStats evaluate(List<Value> vals, StopCondition stopCondition) {
     int validValues = 0;
     int hits = 0;
     int misses = 0;
@@ -42,6 +51,8 @@ record RefRangeStats(
         case NOT_IN_RANGE -> misses++;
         case CONVERSION_NOT_POSSIBLE -> failedConvCount++;
       }
+
+      if (stopCondition != null && stopCondition.shouldStop(hits, misses)) break;
     }
 
     return new RefRangeStats(validValues, hits, misses, missingRefCount, failedConvCount);
