@@ -28,15 +28,15 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>Missing values</td>
+ *   <td>No values available</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>Missing reference ranges</td>
+ *   <td>Undecidable due to at least one missing reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Failed unit conversion</td>
+ *   <td>Undecidable due to at least one failed unit conversion</td>
  * </tr>
  * </table>
  *
