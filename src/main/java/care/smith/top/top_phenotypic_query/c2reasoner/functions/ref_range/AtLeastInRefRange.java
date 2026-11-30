@@ -121,8 +121,6 @@ public class AtLeastInRefRange extends RefRangeFunction {
     if (stats.hits() >= num) return Exp.of(1);
     if (stats.hits() + stats.unknowns() < num) return Exp.of(0);
     if (stats.missingRefCount() > 0) return Exp.of(-2);
-    if (stats.failedConvCount() > 0) return Exp.of(-3);
-
-    return Exp.of(0);
+    return Exp.of(-3);
   }
 }

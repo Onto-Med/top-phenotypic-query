@@ -9,7 +9,7 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>MinInRefRange</b> checks whether the minimum phenotype value (1st argument) falls
- * within its reference range.
+ * within the reference range.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -18,23 +18,23 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>1</b></td>
- *   <td>The minimum value falls within the reference range</td>
+ *   <td>Minimum value falls within the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>0</b></td>
- *   <td>The minimum value falls outside the reference range</td>
+ *   <td>Minimum value falls outside the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>Missing values</td>
+ *   <td>No values available</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>Missing reference ranges</td>
+ *   <td>Undecidable due to at least one missing reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Failed unit conversion</td>
+ *   <td>Undecidable due to at least one failed unit conversion</td>
  * </tr>
  * </table>
  *
@@ -55,7 +55,7 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  *   <td>number</td>
  *   <td>
  *     <i>MinInRefRange</i>(Haemoglobin)<br>
- *     The function returns '1' if the lowest Haemoglobin value falls within the reference range.
+ *     The function returns '1' if the minimum Haemoglobin value falls within the reference range.
  *   </td>
  * </tr>
  * </table>
@@ -88,6 +88,6 @@ public class MinInRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    return RefRangeStats.evaluateExtremum(vals, false);
+    return RefRangeStats.evaluateExtremum(vals, false, true);
   }
 }

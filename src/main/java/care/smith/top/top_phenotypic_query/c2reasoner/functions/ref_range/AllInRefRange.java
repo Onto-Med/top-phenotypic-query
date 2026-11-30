@@ -26,15 +26,15 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>Missing values</td>
+ *   <td>No values available</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>Missing reference ranges</td>
+ *   <td>Undecidable due to at least one missing reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Failed unit conversion</td>
+ *   <td>Undecidable due to at least one failed unit conversion</td>
  * </tr>
  * </table>
  *
@@ -88,7 +88,7 @@ public class AllInRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    RefRangeStats stats = RefRangeStats.evaluate(vals);
+    RefRangeStats stats = RefRangeStats.evaluate(vals, (_, misses) -> misses > 0);
     if (stats.validValues() == 0) return Exp.of(-1);
     if (stats.misses() > 0) return Exp.of(0);
     if (stats.missingRefCount() > 0) return Exp.of(-2);

@@ -11,7 +11,7 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 /**
  * The function <b>AtMostInRefRange</b> checks whether at most a specified number of phenotype
  * values (1st argument) fall within the reference range. The 2nd argument (optional, default: 1)
- * specifies the maximum number of values permitted to fall within the reference range.
+ * specifies the maximum number of values allowed within the reference range.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -28,15 +28,15 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>Missing values</td>
+ *   <td>No values available</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>Missing reference ranges</td>
+ *   <td>Undecidable due to at least one missing reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Failed unit conversion</td>
+ *   <td>Undecidable due to at least one failed unit conversion</td>
  * </tr>
  * </table>
  *
@@ -58,8 +58,8 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  *   </td>
  *   <td>number</td>
  *   <td>
- *     <i>AtMostInRefRange</i>(Haemoglobin, 2)<br>
- *     The function returns '1' if at most two Haemoglobin values fall within the reference range.
+ *     <i>AtMostInRefRange</i>(Haemoglobin, 3)<br>
+ *     The function returns '1' if at most three Haemoglobin values fall within the reference range.
  *   </td>
  * </tr>
  * <tr>
@@ -115,14 +115,12 @@ public class AtMostInRefRange extends RefRangeFunction {
                 .intValue()
             : 1;
 
-    RefRangeStats stats = RefRangeStats.evaluate(vals);
+    RefRangeStats stats = RefRangeStats.evaluate(vals, (hits, _) -> hits > num);
+
     if (stats.validValues() == 0) return Exp.of(-1);
     if (stats.hits() > num) return Exp.of(0);
     if (stats.hits() + stats.unknowns() <= num) return Exp.of(1);
     if (stats.missingRefCount() > 0) return Exp.of(-2);
-    if (stats.failedConvCount() > 0) return Exp.of(-3);
-
-    // TODO: unerreichbar?
-    return Exp.of(1);
+    return Exp.of(-3);
   }
 }

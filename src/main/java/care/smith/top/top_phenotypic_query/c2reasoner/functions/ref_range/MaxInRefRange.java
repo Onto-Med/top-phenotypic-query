@@ -9,7 +9,7 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>MaxInRefRange</b> checks whether the maximum phenotype value (1st argument) falls
- * within its reference range.
+ * within the reference range.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -18,23 +18,23 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td><b>1</b></td>
- *   <td>The maximum value falls within the reference range</td>
+ *   <td>Maximum value falls within the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>0</b></td>
- *   <td>The maximum value falls outside the reference range</td>
+ *   <td>Maximum value falls outside the reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-1</b></td>
- *   <td>Missing values</td>
+ *   <td>No values available</td>
  * </tr>
  * <tr>
  *   <td><b>-2</b></td>
- *   <td>Missing reference ranges</td>
+ *   <td>Undecidable due to at least one missing reference range</td>
  * </tr>
  * <tr>
  *   <td><b>-3</b></td>
- *   <td>Failed unit conversion</td>
+ *   <td>Undecidable due to at least one failed unit conversion</td>
  * </tr>
  * </table>
  *
@@ -55,7 +55,7 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  *   <td>number</td>
  *   <td>
  *     <i>MaxInRefRange</i>(Haemoglobin)<br>
- *     The function returns '1' if the highest Haemoglobin value falls within the reference range.
+ *     The function returns '1' if the maximum Haemoglobin value falls within the reference range.
  *   </td>
  * </tr>
  * </table>
@@ -88,6 +88,6 @@ public class MaxInRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    return RefRangeStats.evaluateExtremum(vals, true);
+    return RefRangeStats.evaluateExtremum(vals, true, true);
   }
 }

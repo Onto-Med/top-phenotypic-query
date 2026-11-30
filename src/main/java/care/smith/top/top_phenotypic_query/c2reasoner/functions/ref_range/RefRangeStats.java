@@ -58,7 +58,7 @@ record RefRangeStats(
     return new RefRangeStats(validValues, hits, misses, missingRefCount, failedConvCount);
   }
 
-  static Expression evaluateExtremum(List<Value> vals, boolean findMax) {
+  static Expression evaluateExtremum(List<Value> vals, boolean findMax, boolean checkInRange) {
     BigDecimal extremum = null;
     List<Value> candidates = new ArrayList<>();
 
@@ -79,7 +79,7 @@ record RefRangeStats(
     if (candidates.isEmpty()) return Exp.of(-1);
 
     RefRangeStats stats = evaluate(candidates);
-    if (stats.hits() > 0) return Exp.of(1);
+    if ((checkInRange ? stats.hits() : stats.misses()) > 0) return Exp.of(1);
     if (stats.missingRefCount() > 0) return Exp.of(-2);
     if (stats.failedConvCount() > 0) return Exp.of(-3);
     return Exp.of(0);
