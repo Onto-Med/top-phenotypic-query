@@ -103,6 +103,10 @@ public class AtLeastInRefRange extends RefRangeFunction {
     return of(Exp.of(phe), Exp.of(numVals));
   }
 
+  public static Expression of(Phenotype phe) {
+    return of(Exp.of(phe));
+  }
+
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
     int num =
