@@ -9,6 +9,7 @@ import care.smith.top.model.Value;
 import care.smith.top.top_phenotypic_query.c2reasoner.C2R;
 import care.smith.top.top_phenotypic_query.c2reasoner.Exceptions;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.FunctionEntity;
+import care.smith.top.top_phenotypic_query.util.Expressions;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 abstract class RefRangeFunction extends FunctionEntity {
@@ -22,9 +23,25 @@ abstract class RefRangeFunction extends FunctionEntity {
     Exceptions.checkArgumentsNumber(getFunction(), args);
     args = c2r.calculateCheckValues(args);
     if (args == null) return Exp.of(-1);
-    Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args);
+
+    Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(0));
+    if (args.size() == 2) {
+      if (getFunction().getMaxArgumentNumber() == 2)
+        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
+      else
+        Exceptions.checkArgumentTypes(getFunction(), args.get(1), DataType.NUMBER, DataType.STRING);
+    } else if (args.size() == 3) {
+      Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
+      Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
+    }
 
     return calculate(args.get(0).getValues(), args);
+  }
+
+  protected Limit getLimit(List<Expression> args) {
+    return (args.size() > 1 && Expressions.getDataType(args.getLast()) == DataType.STRING)
+        ? Limit.fromValue(Expressions.getStringValue(args.getLast()))
+        : Limit.BOTH;
   }
 
   protected abstract Expression calculate(List<Value> vals, List<Expression> args);

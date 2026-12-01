@@ -19,11 +19,11 @@ record RefRangeStats(
     return missingRefCount + failedConvCount;
   }
 
-  static RefRangeStats evaluate(List<Value> vals) {
-    return evaluate(vals, null);
+  static RefRangeStats evaluate(List<Value> vals, Limit limit) {
+    return evaluate(vals, limit, null);
   }
 
-  static RefRangeStats evaluate(List<Value> vals, StopCondition stopCondition) {
+  static RefRangeStats evaluate(List<Value> vals, Limit limit, StopCondition stopCondition) {
     int validValues = 0;
     int hits = 0;
     int misses = 0;
@@ -37,7 +37,15 @@ record RefRangeStats(
 
       BigDecimal refLowVal = Values.getFieldNumberValue(v, "refLowVal");
       BigDecimal refHighVal = Values.getFieldNumberValue(v, "refHighVal");
-      if (refLowVal == null && refHighVal == null) {
+
+      boolean missingRef =
+          switch (limit) {
+            case BOTH -> refLowVal == null && refHighVal == null;
+            case LOWER -> refLowVal == null;
+            case UPPER -> refHighVal == null;
+          };
+
+      if (missingRef) {
         missingRefCount++;
         continue;
       }
@@ -46,7 +54,8 @@ record RefRangeStats(
       String refLowUnit = Values.getFieldStringValue(v, "refLowUnit");
       String refHighUnit = Values.getFieldStringValue(v, "refHighUnit");
 
-      switch (RefRange.check(origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit)) {
+      switch (RefRange.check(
+          origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit, limit)) {
         case IN_RANGE -> hits++;
         case NOT_IN_RANGE -> misses++;
         case CONVERSION_NOT_POSSIBLE -> failedConvCount++;
@@ -58,7 +67,8 @@ record RefRangeStats(
     return new RefRangeStats(validValues, hits, misses, missingRefCount, failedConvCount);
   }
 
-  static Expression evaluateExtremum(List<Value> vals, boolean findMax, boolean checkInRange) {
+  static Expression evaluateExtremum(
+      List<Value> vals, boolean findMax, boolean checkInRange, Limit limit) {
     BigDecimal extremum = null;
     List<Value> candidates = new ArrayList<>();
 
@@ -78,7 +88,7 @@ record RefRangeStats(
 
     if (candidates.isEmpty()) return Exp.of(-1);
 
-    RefRangeStats stats = evaluate(candidates);
+    RefRangeStats stats = evaluate(candidates, limit);
     if ((checkInRange ? stats.hits() : stats.misses()) > 0) return Exp.of(1);
     if (stats.missingRefCount() > 0) return Exp.of(-2);
     if (stats.failedConvCount() > 0) return Exp.of(-3);

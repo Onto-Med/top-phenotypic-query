@@ -9,7 +9,9 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>MaxOutOfRefRange</b> checks whether the maximum phenotype value (1st argument)
- * falls outside the reference range.
+ * falls outside the reference range. The 2nd argument (optional, default: refBothLimits) specifies
+ * whether only the lower limit (refLowerLimit), only the upper limit (refUpperLimit), or both
+ * limits (refBothLimits) are evaluated.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -47,6 +49,22 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td>
+ *     &lt;phe&gt;<br>
+ *     &lt;limit&gt;
+ *   </td>
+ *   <td>
+ *     phenotype class<br>
+ *     string (refLowerLimit | refUpperLimit | refBothLimits)
+ *   </td>
+ *   <td>number</td>
+ *   <td>
+ *     <i>MaxOutOfRefRange</i>(Haemoglobin, refUpperLimit)<br>
+ *     The function returns '1' if the maximum Haemoglobin value exceeds the upper limit of the
+ *     reference range.
+ *   </td>
+ * </tr>
+ * <tr>
+ *   <td>
  *     &lt;phe&gt;
  *   </td>
  *   <td>
@@ -67,7 +85,7 @@ public class MaxOutOfRefRange extends RefRangeFunction {
   private static final MaxOutOfRefRange INSTANCE = new MaxOutOfRefRange();
 
   private MaxOutOfRefRange() {
-    super("maxOutOfRefRange", 1, 1);
+    super("maxOutOfRefRange", 1, 2);
   }
 
   public static MaxOutOfRefRange get() {
@@ -88,6 +106,6 @@ public class MaxOutOfRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    return RefRangeStats.evaluateExtremum(vals, true, false);
+    return RefRangeStats.evaluateExtremum(vals, true, false, getLimit(args));
   }
 }

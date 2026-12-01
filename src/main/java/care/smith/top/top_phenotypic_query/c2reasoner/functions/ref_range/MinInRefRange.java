@@ -9,7 +9,9 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>MinInRefRange</b> checks whether the minimum phenotype value (1st argument) falls
- * within the reference range.
+ * within the reference range. The 2nd argument (optional, default: refBothLimits) specifies whether
+ * only the lower limit (refLowerLimit), only the upper limit (refUpperLimit), or both limits
+ * (refBothLimits) are evaluated.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -47,6 +49,22 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td>
+ *     &lt;phe&gt;<br>
+ *     &lt;limit&gt;
+ *   </td>
+ *   <td>
+ *     phenotype class<br>
+ *     string (refLowerLimit | refUpperLimit | refBothLimits)
+ *   </td>
+ *   <td>number</td>
+ *   <td>
+ *     <i>MinInRefRange</i>(Haemoglobin, refLowerLimit)<br>
+ *     The function returns '1' if the minimum Haemoglobin value does not fall below the lower limit
+ *     of the reference range.
+ *   </td>
+ * </tr>
+ * <tr>
+ *   <td>
  *     &lt;phe&gt;
  *   </td>
  *   <td>
@@ -67,7 +85,7 @@ public class MinInRefRange extends RefRangeFunction {
   private static final MinInRefRange INSTANCE = new MinInRefRange();
 
   private MinInRefRange() {
-    super("minInRefRange", 1, 1);
+    super("minInRefRange", 1, 2);
   }
 
   public static MinInRefRange get() {
@@ -88,6 +106,6 @@ public class MinInRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    return RefRangeStats.evaluateExtremum(vals, false, true);
+    return RefRangeStats.evaluateExtremum(vals, false, true, getLimit(args));
   }
 }

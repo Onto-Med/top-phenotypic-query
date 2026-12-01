@@ -24,8 +24,11 @@ record RefRange(
       BigDecimal refLowVal,
       String refLowUnit,
       BigDecimal refHighVal,
-      String refHighUnit) {
-    return new RefRange(origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit)
+      String refHighUnit,
+      Limit limit) {
+    BigDecimal effectiveLow = (limit == Limit.UPPER) ? null : refLowVal;
+    BigDecimal effectiveHigh = (limit == Limit.LOWER) ? null : refHighVal;
+    return new RefRange(origVal, origUnit, effectiveLow, refLowUnit, effectiveHigh, refHighUnit)
         .inRange();
   }
 

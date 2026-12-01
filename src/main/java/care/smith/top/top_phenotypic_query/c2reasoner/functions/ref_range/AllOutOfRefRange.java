@@ -9,7 +9,9 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>AllOutOfRefRange</b> checks whether all phenotype values (1st argument) fall
- * outside the reference range.
+ * outside the reference range. The 2nd argument (optional, default: refBothLimits) specifies
+ * whether only the lower limit (refLowerLimit), only the upper limit (refUpperLimit), or both
+ * limits (refBothLimits) are evaluated.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -47,6 +49,22 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * </tr>
  * <tr>
  *   <td>
+ *     &lt;phe&gt;<br>
+ *     &lt;limit&gt;
+ *   </td>
+ *   <td>
+ *     phenotype class<br>
+ *     string (refLowerLimit | refUpperLimit | refBothLimits)
+ *   </td>
+ *   <td>number</td>
+ *   <td>
+ *     <i>AllOutOfRefRange</i>(Haemoglobin, refUpperLimit)<br>
+ *     The function returns '1' if all Haemoglobin values exceed the upper limit of the reference
+ *     range.
+ *   </td>
+ * </tr>
+ * <tr>
+ *   <td>
  *     &lt;phe&gt;
  *   </td>
  *   <td>
@@ -67,7 +85,7 @@ public class AllOutOfRefRange extends RefRangeFunction {
   private static final AllOutOfRefRange INSTANCE = new AllOutOfRefRange();
 
   private AllOutOfRefRange() {
-    super("allOutOfRefRange", 1, 1);
+    super("allOutOfRefRange", 1, 2);
   }
 
   public static AllOutOfRefRange get() {
@@ -88,7 +106,7 @@ public class AllOutOfRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    RefRangeStats stats = RefRangeStats.evaluate(vals, (hits, _) -> hits > 0);
+    RefRangeStats stats = RefRangeStats.evaluate(vals, getLimit(args), (hits, _) -> hits > 0);
     if (stats.validValues() == 0) return Exp.of(-1);
     if (stats.hits() > 0) return Exp.of(0);
     if (stats.missingRefCount() > 0) return Exp.of(-2);

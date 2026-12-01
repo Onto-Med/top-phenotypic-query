@@ -2,16 +2,20 @@ package care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range;
 
 import module java.base;
 
+import care.smith.top.model.DataType;
 import care.smith.top.model.Expression;
 import care.smith.top.model.Phenotype;
 import care.smith.top.model.Value;
 import care.smith.top.top_phenotypic_query.c2reasoner.Exceptions;
+import care.smith.top.top_phenotypic_query.util.Expressions;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
  * The function <b>AtMostOutOfRefRange</b> checks whether at most a specified number of phenotype
- * values (1st argument) fall outside the reference range. The 2nd argument (optional, default: 1)
- * specifies the maximum number of values allowed outside the reference range.
+ * values (1st argument) fall outside the reference range. The optional number argument (default: 1)
+ * specifies the maximum number of values allowed outside the reference range. The optional limit
+ * argument (default: refBothLimits) specifies whether only the lower limit (refLowerLimit), only
+ * the upper limit (refUpperLimit), or both limits (refBothLimits) are evaluated.
  *
  * <table class="striped"><caption>Return values:</caption>
  * <tr>
@@ -50,6 +54,24 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  * <tr>
  *   <td>
  *     &lt;phe&gt;<br>
+ *     &lt;num&gt;<br>
+ *     &lt;limit&gt;
+ *   </td>
+ *   <td>
+ *     phenotype class<br>
+ *     number (&ge; 0)<br>
+ *     string (refLowerLimit | refUpperLimit | refBothLimits)
+ *   </td>
+ *   <td>number</td>
+ *   <td>
+ *     <i>AtMostOutOfRefRange</i>(Haemoglobin, 3, refUpperLimit)<br>
+ *     The function returns '1' if at most three Haemoglobin values exceed the upper limit of the
+ *     reference range.
+ *   </td>
+ * </tr>
+ * <tr>
+ *   <td>
+ *     &lt;phe&gt;<br>
  *     &lt;num&gt;
  *   </td>
  *   <td>
@@ -60,6 +82,22 @@ import care.smith.top.top_phenotypic_query.util.builder.Exp;
  *   <td>
  *     <i>AtMostOutOfRefRange</i>(Haemoglobin, 3)<br>
  *     The function returns '1' if at most three Haemoglobin values fall outside the reference range.
+ *   </td>
+ * </tr>
+ * <tr>
+ *   <td>
+ *     &lt;phe&gt;<br>
+ *     &lt;limit&gt;
+ *   </td>
+ *   <td>
+ *     phenotype class<br>
+ *     string (refLowerLimit | refUpperLimit | refBothLimits)
+ *   </td>
+ *   <td>number</td>
+ *   <td>
+ *     <i>AtMostOutOfRefRange</i>(Haemoglobin, refUpperLimit)<br>
+ *     The function returns '1' if at most one Haemoglobin value exceeds the upper limit of the
+ *     reference range.
  *   </td>
  * </tr>
  * <tr>
@@ -84,7 +122,7 @@ public class AtMostOutOfRefRange extends RefRangeFunction {
   private static final AtMostOutOfRefRange INSTANCE = new AtMostOutOfRefRange();
 
   private AtMostOutOfRefRange() {
-    super("atMostOutOfRefRange", 1, 2);
+    super("atMostOutOfRefRange", 1, 3);
   }
 
   public static AtMostOutOfRefRange get() {
@@ -110,7 +148,7 @@ public class AtMostOutOfRefRange extends RefRangeFunction {
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
     int num =
-        (args.size() > 1)
+        (args.size() > 1 && Expressions.getDataType(args.get(1)) == DataType.NUMBER)
             ? Exceptions.checkArgumentValue(
                     getFunction(),
                     n -> n.compareTo(BigDecimal.ZERO) >= 0,
@@ -119,7 +157,7 @@ public class AtMostOutOfRefRange extends RefRangeFunction {
                 .intValue()
             : 1;
 
-    RefRangeStats stats = RefRangeStats.evaluate(vals, (_, misses) -> misses > num);
+    RefRangeStats stats = RefRangeStats.evaluate(vals, getLimit(args), (_, misses) -> misses > num);
 
     if (stats.validValues() == 0) return Exp.of(-1);
     if (stats.misses() > num) return Exp.of(0);
