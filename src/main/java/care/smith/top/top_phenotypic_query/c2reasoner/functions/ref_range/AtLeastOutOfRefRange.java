@@ -2,12 +2,9 @@ package care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range;
 
 import module java.base;
 
-import care.smith.top.model.DataType;
 import care.smith.top.model.Expression;
 import care.smith.top.model.Phenotype;
 import care.smith.top.model.Value;
-import care.smith.top.top_phenotypic_query.c2reasoner.Exceptions;
-import care.smith.top.top_phenotypic_query.util.Expressions;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
 
 /**
@@ -147,16 +144,7 @@ public class AtLeastOutOfRefRange extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    int num =
-        (args.size() > 1 && Expressions.getDataType(args.get(1)) == DataType.NUMBER)
-            ? Exceptions.checkArgumentValue(
-                    getFunction(),
-                    n -> n.compareTo(BigDecimal.ONE) >= 0,
-                    "must be >= 1",
-                    args.get(1))
-                .intValue()
-            : 1;
-
+    int num = getNum(args, BigDecimal.ONE);
     RefRangeStats stats =
         RefRangeStats.evaluate(vals, getLimit(args), (_, misses) -> misses >= num);
 

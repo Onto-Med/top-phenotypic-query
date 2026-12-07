@@ -44,5 +44,16 @@ abstract class RefRangeFunction extends FunctionEntity {
         : Limit.BOTH;
   }
 
+  protected int getNum(List<Expression> args, BigDecimal min) {
+    return (args.size() > 1 && Expressions.getDataType(args.get(1)) == DataType.NUMBER)
+        ? Exceptions.checkArgumentValue(
+                getFunction(),
+                n -> n.compareTo(min) >= 0,
+                "must be >= " + min.toPlainString(),
+                args.get(1))
+            .intValue()
+        : 1;
+  }
+
   protected abstract Expression calculate(List<Value> vals, List<Expression> args);
 }
