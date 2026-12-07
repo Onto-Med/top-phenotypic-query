@@ -18,27 +18,41 @@ abstract class RefRangeFunction extends FunctionEntity {
     super(id, NotationEnum.PREFIX, minArgs, maxArgs);
   }
 
+  protected RefRangeFunction(String id, int minArgs) {
+    super(id, NotationEnum.PREFIX);
+    minArgumentNumber(minArgs);
+  }
+
   @Override
   public Expression calculate(List<Expression> args, C2R c2r) {
     Exceptions.checkArgumentsNumber(getFunction(), args);
     args = c2r.calculateCheckValues(args);
     if (args == null) return Exp.of(-1);
 
+    Integer maxArgNum = getFunction().getMaxArgumentNumber();
+
     Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(0));
     if (args.size() == 2) {
-      if (getFunction().getMaxArgumentNumber() == 2)
-        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
+      if (maxArgNum == 2) Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
       else
         Exceptions.checkArgumentTypes(getFunction(), args.get(1), DataType.NUMBER, DataType.STRING);
-    } else if (args.size() == 3) {
-      Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
-      Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
+    } else if (args.size() >= 3) {
+      if (maxArgNum == 3) {
+        Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
+        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
+      } else {
+        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
+        Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args.subList(2, args.size()));
+      }
     }
 
     return calculate(args.get(0).getValues(), args);
   }
 
   protected Limit getLimit(List<Expression> args) {
+    if (getFunction().getMaxArgumentNumber() == null)
+      return Limit.fromValue(Expressions.getStringValue(args.get(1)));
+
     return (args.size() > 1 && Expressions.getDataType(args.getLast()) == DataType.STRING)
         ? Limit.fromValue(Expressions.getStringValue(args.getLast()))
         : Limit.BOTH;
