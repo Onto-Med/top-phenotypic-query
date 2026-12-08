@@ -22,7 +22,13 @@ VALUES
   ('14', 'Patient/1', 'IMP', '2024-02-01', '2024-02-10', 'einrichtungskontakt', 33),
   ('15', 'Patient/1', 'IMP', '2024-03-01', '2024-03-10', 'einrichtungskontakt', 33),
   ('16', 'Patient/1', 'IMP', '2024-04-01', '2024-04-10', 'einrichtungskontakt', 33),
-  ('17', 'Patient/1', 'IMP', '2024-05-01', '2024-05-10', 'einrichtungskontakt', 33);
+  ('17', 'Patient/1', 'IMP', '2024-05-01', '2024-05-10', 'einrichtungskontakt', 33),
+  ('18', 'Patient/1', 'IMP', '2024-06-01', '2024-06-10', 'einrichtungskontakt', 33),
+  ('19', 'Patient/1', 'IMP', '2024-07-01', '2024-07-10', 'einrichtungskontakt', 33),
+  ('20', 'Patient/1', 'IMP', '2024-08-01', '2024-08-10', 'einrichtungskontakt', 33),
+  ('21', 'Patient/1', 'IMP', '2024-09-01', '2024-09-10', 'einrichtungskontakt', 33),
+  ('22', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33);
+  
 
 INSERT INTO db2dataprocessor_out.v_observation_last_version (
   obs_id, obs_encounter_calculated_ref, obs_patient_ref, analysis_loinc_code,
@@ -97,4 +103,27 @@ VALUES
 
   -- Encounter 17: 2 values WITH failed unit conversion (tests AtMost...(default=1) -> -3)
   ('17a', 'Encounter/17', 'Patient/1', '123', '2024-05-02', 12.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 12.0, 'kg'),
-  ('17b', 'Encounter/17', 'Patient/1', '123', '2024-05-03', 14.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 14.0, 'kg');
+  ('17b', 'Encounter/17', 'Patient/1', '123', '2024-05-03', 14.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 14.0, 'kg'),
+ 
+  -- Encounter 18: Severity LOWER grades 1 & 2 (ref=10..20, thresholds=8, 5 -> 9.0=grade 1, 8.0=grade 1 [inclusive], 7.0=grade 2)
+  ('18a', 'Encounter/18', 'Patient/1', '123', '2024-06-02',  9.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  9.0, 'mg/dL'),
+  ('18b', 'Encounter/18', 'Patient/1', '123', '2024-06-03',  8.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  8.0, 'mg/dL'),
+  ('18c', 'Encounter/18', 'Patient/1', '123', '2024-06-04',  7.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  7.0, 'mg/dL'),
+
+  -- Encounter 19: Severity UPPER grades 1 & 2 (ref=10..20, thresholds=25, 30 -> 22.0=grade 1, 25.0=grade 1 [inclusive], 28.0=grade 2)
+  ('19a', 'Encounter/19', 'Patient/1', '123', '2024-07-02', 22.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL'),
+  ('19b', 'Encounter/19', 'Patient/1', '123', '2024-07-03', 25.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 25.0, 'mg/dL'),
+  ('19c', 'Encounter/19', 'Patient/1', '123', '2024-07-04', 28.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 28.0, 'mg/dL'),
+
+  -- Encounter 20: Severity UPPER decidable despite MISSING_REF (35.0=grade 3 [>30], 26.0 with NULL ref has worst-case grade 2 <= 3 -> returns 3)
+  ('20a', 'Encounter/20', 'Patient/1', '123', '2024-08-02', 35.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 35.0, 'mg/dL'),
+  ('20b', 'Encounter/20', 'Patient/1', '123', '2024-08-03', 26.0, 'mg/dL', 'already_reference_unit', NULL, NULL, NULL, NULL, NULL, 26.0, 'mg/dL'),
+
+  -- Encounter 21: Severity LOWER decidable despite FAILED_CONV (3.0=grade 3 [<5], 7.0 with 'kg' has worst-case grade 2 <= 3 -> returns 3)
+  ('21a', 'Encounter/21', 'Patient/1', '123', '2024-09-02',  3.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  3.0, 'mg/dL'),
+  ('21b', 'Encounter/21', 'Patient/1', '123', '2024-09-03',  7.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  7.0, 'kg'),
+
+  -- Encounter 22: One-sided reference ranges with OUT_OF_RANGE values (low-only >= 10 with 8.0=OUT; high-only <= 20 with 22.0=OUT)
+  ('22a', 'Encounter/22', 'Patient/1', '123', '2024-10-02',  8.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', NULL, NULL, 'normal',  8.0, 'mg/dL'),
+  ('22b', 'Encounter/22', 'Patient/1', '123', '2024-10-03', 22.0, 'mg/dL', 'already_reference_unit', NULL, NULL, 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL');
+  

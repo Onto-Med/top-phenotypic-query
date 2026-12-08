@@ -14,12 +14,15 @@ import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtLeas
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtLeastOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtMostInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtMostOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Limit;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severity;
 import care.smith.top.top_phenotypic_query.result.ResultSet;
 import care.smith.top.top_phenotypic_query.util.Values;
+import care.smith.top.top_phenotypic_query.util.builder.Exp;
 import care.smith.top.top_phenotypic_query.util.builder.Phe;
 import care.smith.top.top_phenotypic_query.util.builder.Que;
 import org.junit.jupiter.api.Test;
@@ -64,6 +67,22 @@ public class RefRangeFunctionsTest {
   private static final Phenotype minOut =
       new Phe("minOut").expression(MinOutOfRefRange.of(obs)).get();
 
+  private static final Phenotype severityLower =
+      new Phe("severityLower").expression(Severity.of(obs, Limit.LOWER, 8, 5)).get();
+  private static final Phenotype severityUpper =
+      new Phe("severityUpper").expression(Severity.of(obs, Limit.UPPER, 25, 30)).get();
+  private static final Phenotype severityUpperUnsorted =
+      new Phe("severityUpperUnsorted").expression(Severity.of(obs, Limit.UPPER, 30, 25)).get();
+
+  private static final Phenotype allInLower =
+      new Phe("allInLower")
+          .expression(AllInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype allInUpper =
+      new Phe("allInUpper")
+          .expression(AllInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+
   @Test
   void allInRefRangeAllReturnValues() throws InstantiationException {
     ResultSet rs = executeQuery(allIn);
@@ -79,6 +98,11 @@ public class RefRangeFunctionsTest {
     assertResult(rs, "10", allIn, -2);
     assertResult(rs, "11", allIn, 1);
     assertResult(rs, "12", allIn, 1);
+    ResultSet rsLower = executeQuery(allInLower);
+    assertResult(rsLower, "3", allInLower, 1); // 12, 15, 25 are all >= 10
+
+    ResultSet rsUpper = executeQuery(allInUpper);
+    assertResult(rsUpper, "3", allInUpper, 0); // 25 > 20 -> 0
   }
 
   @Test
@@ -249,6 +273,249 @@ public class RefRangeFunctionsTest {
   }
 
   @Test
+  void severityLowerAllReturnValues() throws InstantiationException {
+    ResultSet rs = executeQuery(severityLower);
+
+    assertResult(rs, "1", severityLower, 0); // all >= 10 (incl. 10.0)
+    assertResult(
+        rs,
+        "3",
+        severityLower,
+        0); // 12, 15, 25 -> all >= 10 (25 is above upper, ignored for LOWER)
+    assertResult(rs, "11", severityLower, 0); // unit conversion 0.15 g/L = 15 mg/dL >= 10
+    assertResult(
+        rs,
+        "2",
+        severityLower,
+        2); // min out-of-range is 5.0 (inclusive >= 5 -> grade 2; 25.0 ignored)
+    assertResult(
+        rs,
+        "18",
+        severityLower,
+        2); // 9.0 & 8.0 (inclusive >= 8) = grade 1; 7.0 (< 8, >= 5) = grade 2
+    assertResult(
+        rs,
+        "21",
+        severityLower,
+        3); // 3.0 (< 5 -> grade 3) beats failed conv 7.0 (worst-case grade 2)
+    assertResult(rs, "5", severityLower, -1); // no values
+    assertResult(rs, "6", severityLower, -2); // missing ref
+    assertResult(
+        rs,
+        "8",
+        severityLower,
+        -2); // 15.0 (grade 0) + missing ref 18.0 (worst-case grade 1 > 0 -> -2)
+    assertResult(rs, "10", severityLower, -2); // missing ref (-2) + failed conv (-3) -> -2
+    assertResult(rs, "7", severityLower, -3); // failed conv
+    assertResult(
+        rs,
+        "15",
+        severityLower,
+        -3); // 10.0 (grade 0) + failed conv 30.0 (worst-case grade 1 > 0 -> -3)
+  }
+
+  @Test
+  void severityUpperAllReturnValues() throws InstantiationException {
+    ResultSet rs = executeQuery(severityUpper);
+
+    assertResult(rs, "1", severityUpper, 0); // all <= 20 (incl. 20.0)
+    assertResult(rs, "11", severityUpper, 0); // unit conversion 0.15 g/L = 15 mg/dL <= 20
+    assertResult(
+        rs,
+        "2",
+        severityUpper,
+        1); // 5.0 & 9.9 ignored for UPPER; 25.0 is inclusive grade 1 (<= 25)
+    assertResult(rs, "3", severityUpper, 1); // 25.0 is inclusive grade 1 (<= 25)
+    assertResult(rs, "19", severityUpper, 2); // 22.0 & 25.0 = grade 1, 28.0 (> 25, <= 30) = grade 2
+    assertResult(
+        rs,
+        "9",
+        severityUpper,
+        2); // 30.0 (inclusive grade 2) beats missing ref 15.0 (worst-case grade 1 <= 2)
+    assertResult(
+        rs,
+        "20",
+        severityUpper,
+        3); // 35.0 (> 30 -> grade 3) beats missing ref 26.0 (worst-case grade 2 <= 3)
+    assertResult(rs, "5", severityUpper, -1); // no values
+    assertResult(rs, "6", severityUpper, -2); // missing ref
+    assertResult(
+        rs,
+        "8",
+        severityUpper,
+        -2); // 15.0 (grade 0) + missing ref 18.0 (worst-case grade 1 > 0 -> -2)
+    assertResult(rs, "10", severityUpper, -2); // missing ref (-2) + failed conv (-3) -> -2
+    assertResult(rs, "7", severityUpper, -3); // failed conv
+    assertResult(
+        rs,
+        "15",
+        severityUpper,
+        -3); // 10.0 (grade 0) + failed conv 30.0 (worst-case grade 2 > 0 -> -3)
+
+    // Unsorted thresholds (30, 25) must produce identical results
+    ResultSet rsUnsorted = executeQuery(severityUpperUnsorted);
+    assertResult(rsUnsorted, "19", severityUpperUnsorted, 2);
+    assertResult(rsUnsorted, "20", severityUpperUnsorted, 3);
+  }
+
+  @Test
+  void oneSidedReferenceRanges() throws InstantiationException {
+    // Encounter 12 has only IN_RANGE one-sided values; Encounter 22 has OUT_OF_RANGE one-sided
+    // values
+    ResultSet rsAllIn = executeQuery(allIn);
+    assertResult(rsAllIn, "12", allIn, 1);
+    assertResult(rsAllIn, "22", allIn, 0);
+
+    // Evaluating ONLY lower limit on Encounter 12: 12b has NULL refLowVal -> -2
+    ResultSet rsLower = executeQuery(allInLower);
+    assertResult(rsLower, "12", allInLower, -2);
+    assertResult(
+        rsLower,
+        "22",
+        allInLower,
+        0); // 22a (8.0 < 10.0) is OUT_OF_RANGE -> 0 (miss beats -2 on 22b)
+
+    // Evaluating ONLY upper limit on Encounter 12: 12a has NULL refHighVal -> -2
+    ResultSet rsUpper = executeQuery(allInUpper);
+    assertResult(rsUpper, "12", allInUpper, -2);
+    assertResult(
+        rsUpper,
+        "22",
+        allInUpper,
+        0); // 22b (22.0 > 20.0) is OUT_OF_RANGE -> 0 (miss beats -2 on 22a)
+  }
+
+  @Test
+  void explicitLimitsAllFunctions() throws InstantiationException {
+    // --- 2-argument functions with explicit Limit.LOWER / Limit.UPPER ---
+    // Encounter 3: 12.0, 15.0, 25.0 with ref [10..20] -> all >= 10 (LOWER=IN), 25.0 > 20
+    // (UPPER=OUT)
+    // Encounter 12: 50.0 (ref [10..null]), 2.0 (ref [null..20]) -> one-sided IN_RANGE
+    // Encounter 22: 8.0 (ref [10..null]), 22.0 (ref [null..20]) -> one-sided OUT_OF_RANGE
+
+    Phenotype allOutLower =
+        new Phe("allOutLower")
+            .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+            .get();
+    Phenotype allOutUpper =
+        new Phe("allOutUpper")
+            .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+
+    ResultSet rsAllOutLower = executeQuery(allOutLower);
+    assertResult(rsAllOutLower, "3", allOutLower, 0); // all >= 10 -> none out of lower
+    assertResult(rsAllOutLower, "2", allOutLower, 0); // 25.0 >= 10 -> in lower -> 0
+    assertResult(rsAllOutLower, "12", allOutLower, 0); // 50.0 >= 10 (in lower) -> 0
+    assertResult(rsAllOutLower, "22", allOutLower, -2); // 8.0 < 10 (out), 22b has NULL low -> -2
+
+    ResultSet rsAllOutUpper = executeQuery(allOutUpper);
+    assertResult(rsAllOutUpper, "3", allOutUpper, 0); // 12 & 15 <= 20 -> 0
+    assertResult(rsAllOutUpper, "12", allOutUpper, 0); // 2.0 <= 20 (in upper) -> 0
+    assertResult(rsAllOutUpper, "22", allOutUpper, -2); // 22.0 > 20 (out), 22a has NULL high -> -2
+
+    // --- Extremum functions (MaxIn / MaxOut / MinIn / MinOut) with explicit Limit ---
+    Phenotype maxInLower =
+        new Phe("maxInLower")
+            .expression(MaxInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+            .get();
+    Phenotype maxOutLower =
+        new Phe("maxOutLower")
+            .expression(MaxOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+            .get();
+    Phenotype minInUpper =
+        new Phe("minInUpper")
+            .expression(MinInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+    Phenotype minOutUpper =
+        new Phe("minOutUpper")
+            .expression(MinOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+
+    // Encounter 3: max=25.0 (in lower [>=10] -> MaxInLower=1, MaxOutLower=0)
+    ResultSet rsMaxInLower = executeQuery(maxInLower);
+    assertResult(rsMaxInLower, "3", maxInLower, 1);
+    assertResult(rsMaxInLower, "12", maxInLower, 1); // max=50.0 >= 10 -> 1
+    assertResult(rsMaxInLower, "22", maxInLower, -2); // max=22.0 has NULL refLowVal -> -2
+
+    ResultSet rsMaxOutLower = executeQuery(maxOutLower);
+    assertResult(rsMaxOutLower, "3", maxOutLower, 0);
+    assertResult(rsMaxOutLower, "12", maxOutLower, 0);
+    assertResult(rsMaxOutLower, "22", maxOutLower, -2);
+
+    // Encounter 2: min=5.0 (in upper [<=20] -> MinInUpper=1, MinOutUpper=0)
+    ResultSet rsMinInUpper = executeQuery(minInUpper);
+    assertResult(rsMinInUpper, "2", minInUpper, 1);
+    assertResult(rsMinInUpper, "12", minInUpper, 1); // min=2.0 <= 20 -> 1
+    assertResult(rsMinInUpper, "22", minInUpper, -2); // min=8.0 has NULL refHighVal -> -2
+
+    ResultSet rsMinOutUpper = executeQuery(minOutUpper);
+    assertResult(rsMinOutUpper, "2", minOutUpper, 0);
+    assertResult(rsMinOutUpper, "12", minOutUpper, 0);
+    assertResult(rsMinOutUpper, "22", minOutUpper, -2);
+
+    // --- 2- & 3-argument count functions (AtLeast* / AtMost*) with explicit Limit ---
+    Phenotype atLeastInUpper =
+        new Phe("atLeastInUpper")
+            .expression(AtLeastInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+    Phenotype atLeastOut2Lower =
+        new Phe("atLeastOut2Lower")
+            .expression(
+                AtLeastOutOfRefRange.of(
+                    Exp.of(obs), Exp.of(2), Exp.ofConstant(Limit.LOWER.getValue())))
+            .get();
+    Phenotype atMostIn0Upper =
+        new Phe("atMostIn0Upper")
+            .expression(
+                AtMostInRefRange.of(Exp.of(obs), Exp.of(0), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+    Phenotype atMostIn1Upper =
+        new Phe("atMostIn1Upper")
+            .expression(
+                AtMostInRefRange.of(Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.UPPER.getValue())))
+            .get();
+    Phenotype atMostOut1Lower =
+        new Phe("atMostOut1Lower")
+            .expression(
+                AtMostOutOfRefRange.of(
+                    Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.LOWER.getValue())))
+            .get();
+
+    // Encounter 2 (5.0, 9.9, 25.0 with ref [10..20]):
+    // UPPER: 5.0 & 9.9 are <= 20 (2 in upper), 25.0 > 20 (1 out of upper)
+    // LOWER: 5.0 & 9.9 are < 10 (2 out of lower), 25.0 >= 10 (1 in lower)
+    assertResult(executeQuery(atLeastInUpper), "2", atLeastInUpper, 1);
+    assertResult(
+        executeQuery(atLeastInUpper),
+        "22",
+        atLeastInUpper,
+        -2); // 22.0 > 20 (miss), 8.0 has NULL high -> -2
+
+    assertResult(executeQuery(atLeastOut2Lower), "2", atLeastOut2Lower, 1);
+    assertResult(
+        executeQuery(atLeastOut2Lower),
+        "22",
+        atLeastOut2Lower,
+        -2); // only 1 miss (8.0) + 1 NULL high -> -2
+
+    assertResult(
+        executeQuery(atMostIn0Upper), "22", atMostIn0Upper, -2); // 0 hits + 1 unknown > 0 -> -2
+    assertResult(executeQuery(atMostIn1Upper), "2", atMostIn1Upper, 0); // 2 values <= 20 > 1 -> 0
+    assertResult(
+        executeQuery(atMostIn1Upper),
+        "22",
+        atMostIn1Upper,
+        1); // 0 hits + 1 unknown <= 1 -> 1 (decidable!)
+
+    assertResult(executeQuery(atMostOut1Lower), "2", atMostOut1Lower, 0); // 2 values < 10 > 1 -> 0
+    assertResult(
+        executeQuery(atMostOut1Lower),
+        "22",
+        atMostOut1Lower,
+        -2); // 1 miss (8.0) + 1 unknown > 1 -> -2
+  }
+
+  @Test
   void invalidSecondArgumentThrowsException() throws InstantiationException {
     Phenotype invalidAtLeast =
         new Phe("invalidAtLeast").expression(AtLeastInRefRange.of(obs, 0)).get();
@@ -256,6 +523,16 @@ public class RefRangeFunctionsTest {
         new Phe("invalidAtMost").expression(AtMostInRefRange.of(obs, -1)).get();
     assertThrows(RuntimeException.class, () -> executeQuery(invalidAtLeast));
     assertThrows(RuntimeException.class, () -> executeQuery(invalidAtMost));
+
+    assertThrows(IllegalArgumentException.class, () -> Severity.of(obs, Limit.BOTH, 10, 20));
+
+    Phenotype invalidSeverityBoth =
+        new Phe("invalidSeverityBoth")
+            .expression(
+                Severity.of(
+                    Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
+            .get();
+    assertThrows(RuntimeException.class, () -> executeQuery(invalidSeverityBoth));
   }
 
   private ResultSet executeQuery(Phenotype target) throws InstantiationException {

@@ -33,11 +33,12 @@ abstract class RefRangeFunction extends FunctionEntity {
 
     Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(0));
     if (args.size() == 2) {
-      if (maxArgNum == 2) Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
+      if (Objects.equals(maxArgNum, 2))
+        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
       else
         Exceptions.checkArgumentTypes(getFunction(), args.get(1), DataType.NUMBER, DataType.STRING);
     } else if (args.size() >= 3) {
-      if (maxArgNum == 3) {
+      if (Objects.equals(maxArgNum, 3)) {
         Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
         Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
       } else {
