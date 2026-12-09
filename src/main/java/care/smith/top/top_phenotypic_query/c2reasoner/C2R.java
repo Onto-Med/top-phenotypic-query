@@ -77,6 +77,7 @@ import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxInR
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severities;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severity;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.CutFirst;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.CutLast;
@@ -198,6 +199,7 @@ public class C2R {
     addFunction(MinInRefRange.get());
     addFunction(MinOutOfRefRange.get());
     addFunction(Severity.get());
+    addFunction(Severities.get());
   }
 
   public MathContext getMathContext() {

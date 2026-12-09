@@ -27,7 +27,8 @@ VALUES
   ('19', 'Patient/1', 'IMP', '2024-07-01', '2024-07-10', 'einrichtungskontakt', 33),
   ('20', 'Patient/1', 'IMP', '2024-08-01', '2024-08-10', 'einrichtungskontakt', 33),
   ('21', 'Patient/1', 'IMP', '2024-09-01', '2024-09-10', 'einrichtungskontakt', 33),
-  ('22', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33);
+  ('22', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33),
+  ('23', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33);
   
 
 INSERT INTO db2dataprocessor_out.v_observation_last_version (
@@ -125,5 +126,12 @@ VALUES
 
   -- Encounter 22: One-sided reference ranges with OUT_OF_RANGE values (low-only >= 10 with 8.0=OUT; high-only <= 20 with 22.0=OUT)
   ('22a', 'Encounter/22', 'Patient/1', '123', '2024-10-02',  8.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', NULL, NULL, 'normal',  8.0, 'mg/dL'),
-  ('22b', 'Encounter/22', 'Patient/1', '123', '2024-10-03', 22.0, 'mg/dL', 'already_reference_unit', NULL, NULL, 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL');
+  ('22b', 'Encounter/22', 'Patient/1', '123', '2024-10-03', 22.0, 'mg/dL', 'already_reference_unit', NULL, NULL, 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL'),
+  
+    -- Encounter 23: Severities mixed case (0=IN_RANGE [15.0], grade 1 [22.0], grade 2 [28.0], missing ref [-2])
+  ('23a', 'Encounter/23', 'Patient/1', '123', '2024-11-02', 15.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 15.0, 'mg/dL'),
+  ('23b', 'Encounter/23', 'Patient/1', '123', '2024-11-03', 22.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL'),
+  ('23c', 'Encounter/23', 'Patient/1', '123', '2024-11-04', 28.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 28.0, 'mg/dL'),
+  ('23d', 'Encounter/23', 'Patient/1', '123', '2024-11-05', 18.0, 'mg/dL', 'already_reference_unit', NULL, NULL, NULL, NULL, NULL, 18.0, 'mg/dL');
+  
   

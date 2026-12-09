@@ -19,6 +19,7 @@ import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxInR
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severities;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severity;
 import care.smith.top.top_phenotypic_query.result.ResultSet;
 import care.smith.top.top_phenotypic_query.util.Values;
@@ -82,6 +83,13 @@ public class RefRangeFunctionsTest {
       new Phe("allInUpper")
           .expression(AllInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
           .get();
+
+  private static final Phenotype severitiesLower =
+      new Phe("severitiesLower").expression(Severities.of(obs, Limit.LOWER, 8, 5)).get();
+  private static final Phenotype severitiesUpper =
+      new Phe("severitiesUpper").expression(Severities.of(obs, Limit.UPPER, 25, 30)).get();
+  private static final Phenotype severitiesUpperUnsorted =
+      new Phe("severitiesUpperUnsorted").expression(Severities.of(obs, Limit.UPPER, 30, 25)).get();
 
   @Test
   void allInRefRangeAllReturnValues() throws InstantiationException {
@@ -533,6 +541,71 @@ public class RefRangeFunctionsTest {
                     Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
             .get();
     assertThrows(RuntimeException.class, () -> executeQuery(invalidSeverityBoth));
+
+    assertThrows(IllegalArgumentException.class, () -> Severities.of(obs, Limit.BOTH, 10, 20));
+
+    Phenotype invalidSeveritiesBoth =
+        new Phe("invalidSeveritiesBoth")
+            .expression(
+                Severities.of(
+                    Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
+            .get();
+    assertThrows(RuntimeException.class, () -> executeQuery(invalidSeveritiesBoth));
+  }
+
+  @Test
+  void severitiesLowerAllReturnValues() throws InstantiationException {
+    ResultSet rs = executeQuery(severitiesLower);
+
+    assertResults(rs, "1", severitiesLower, 0); // all in range
+    assertResults(rs, "3", severitiesLower, 0); // 12, 15, 25 -> all >= 10 (25 ignored for LOWER)
+    assertResults(rs, "11", severitiesLower, 0); // unit conversion 0.15 g/L = 15 mg/dL -> in range
+    assertResults(
+        rs,
+        "2",
+        severitiesLower,
+        0,
+        1,
+        2); // 5.0 (grade 2), 9.9 (grade 1), 25.0 (in lower range -> 0)
+    assertResults(rs, "18", severitiesLower, 1, 2); // 9.0 & 8.0 (grade 1), 7.0 (grade 2)
+    assertResults(rs, "21", severitiesLower, 3, -3); // 3.0 (grade 3) + failed conv (-3)
+    assertResults(rs, "5", severitiesLower, -1); // no values
+    assertResults(rs, "6", severitiesLower, -2); // missing ref
+    assertResults(rs, "8", severitiesLower, 0, -2); // 15.0 (0) + missing ref (-2)
+    assertResults(rs, "10", severitiesLower, -2, -3); // missing ref (-2) + failed conv (-3)
+    assertResults(rs, "7", severitiesLower, -3); // failed conv
+    assertResults(rs, "15", severitiesLower, 0, -3); // 10.0 (0) + failed conv (-3)
+  }
+
+  @Test
+  void severitiesUpperAllReturnValues() throws InstantiationException {
+    ResultSet rs = executeQuery(severitiesUpper);
+
+    assertResults(rs, "1", severitiesUpper, 0); // all in range
+    assertResults(rs, "11", severitiesUpper, 0); // unit conversion 0.15 g/L = 15 mg/dL -> in range
+    assertResults(
+        rs,
+        "2",
+        severitiesUpper,
+        0,
+        1); // 5.0 & 9.9 (in upper range -> 0), 25.0 (inclusive grade 1)
+    assertResults(rs, "3", severitiesUpper, 0, 1); // 12.0 & 15.0 (0), 25.0 (grade 1)
+    assertResults(rs, "19", severitiesUpper, 1, 2); // 22.0 & 25.0 (grade 1), 28.0 (grade 2)
+    assertResults(rs, "9", severitiesUpper, 2, -2); // 30.0 (grade 2) + missing ref (-2)
+    assertResults(rs, "20", severitiesUpper, 3, -2); // 35.0 (grade 3) + missing ref (-2)
+    assertResults(
+        rs, "23", severitiesUpper, 0, 1, 2, -2); // 15.0 (0), 22.0 (1), 28.0 (2), null (-2)
+    assertResults(rs, "5", severitiesUpper, -1); // no values
+    assertResults(rs, "6", severitiesUpper, -2); // missing ref
+    assertResults(rs, "8", severitiesUpper, 0, -2); // 15.0 (0) + missing ref (-2)
+    assertResults(rs, "10", severitiesUpper, -2, -3); // missing ref (-2) + failed conv (-3)
+    assertResults(rs, "7", severitiesUpper, -3); // failed conv
+    assertResults(rs, "15", severitiesUpper, 0, -3); // 10.0 (0) + failed conv (-3)
+
+    // Unsorted thresholds (30, 25) must produce identical results
+    ResultSet rsUnsorted = executeQuery(severitiesUpperUnsorted);
+    assertResults(rsUnsorted, "19", severitiesUpperUnsorted, 1, 2);
+    assertResults(rsUnsorted, "23", severitiesUpperUnsorted, 0, 1, 2, -2);
   }
 
   private ResultSet executeQuery(Phenotype target) throws InstantiationException {
@@ -540,6 +613,14 @@ public class RefRangeFunctionsTest {
     return q.executeSqlFromResources(
             "INTERPOLAR_DB_2/db.sql", "INTERPOLAR_DB_2/ref_range_functions.sql")
         .execute();
+  }
+
+  private void assertResults(ResultSet rs, String subjectId, Phenotype phe, Integer... expected) {
+    List<Value> values = rs.getPhenotypes(subjectId).get(phe.getId()).getValues(null);
+    Set<Integer> actualSet =
+        values.stream().map(v -> Values.getNumberValue(v).intValue()).collect(Collectors.toSet());
+    assertEquals(
+        Set.of(expected), actualSet, "Mismatch for " + phe.getId() + " on encounter " + subjectId);
   }
 
   private void assertResult(ResultSet rs, String subjectId, Phenotype phe, int expected) {

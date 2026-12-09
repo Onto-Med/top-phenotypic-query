@@ -4,14 +4,12 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import care.smith.top.model.Expression;
 import care.smith.top.model.Phenotype;
 import care.smith.top.model.Value;
-import care.smith.top.top_phenotypic_query.util.Expressions;
-import care.smith.top.top_phenotypic_query.util.Values;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
-import org.apache.commons.lang3.ObjectUtils;
 
 /**
  * The function <b>Severity</b> determines the maximum severity level of phenotype values (1st
@@ -101,7 +99,7 @@ import org.apache.commons.lang3.ObjectUtils;
  *
  * @author TOP group
  */
-public class Severity extends RefRangeFunction {
+public class Severity extends Severities {
 
   private static final Severity INSTANCE = new Severity();
 
@@ -135,110 +133,34 @@ public class Severity extends RefRangeFunction {
 
   @Override
   protected Expression calculate(List<Value> vals, List<Expression> args) {
-    // Ensure that only a single direction (lower or upper limit) is specified
     Limit limType = getLimit(args);
-    if (limType == Limit.BOTH)
-      throw new IllegalArgumentException(
-          "Limit must be '" + Limit.LOWER.getValue() + "' or '" + Limit.UPPER.getValue() + "'");
-
-    // Sort thresholds from mildest to most severe so checkSeverity can iterate backwards:
-    // ascending for upper limits (e.g., 18, 20) and descending for lower limits (e.g., 10, 8)
-    List<BigDecimal> limits = new ArrayList<>();
-    for (int i = 2; i < args.size(); i++) limits.add(Expressions.getNumberValue(args.get(i)));
-    limits.sort(limType == Limit.UPPER ? null : Collections.reverseOrder());
-
+    List<BigDecimal> limits = getSortedLimits(args, limType);
     return Exp.of(evaluate(vals, limType, limits));
   }
 
+  /**
+   * Reduces the full evaluation result from {@link Severities#evaluateAll} to the single maximum
+   * severity grade or the corresponding error code (-1, -2, -3).
+   */
   static int evaluate(List<Value> vals, Limit limType, List<BigDecimal> limits) {
-    // Tracks the most extreme normalised value among observations that cannot be verified
-    // (either due to a missing reference range or a failed unit conversion)
-    BigDecimal invalidExtremeVal = null;
-
-    // Tracks the highest confirmed severity level across all verifiable observations (0 = normal)
-    int maxSeverity = 0;
-
-    int validValues = 0;
-    boolean hasMissingRef = false;
-
-    for (Value v : vals) {
-      // analysisVal is already normalised to the phenotype's target unit for threshold comparison;
-      // origVal is kept in its original unit for exact comparison against the observation's ref
-      // range
-      BigDecimal analysisVal = Values.getNumberValue(v);
-      BigDecimal origVal = Values.getFieldNumberValue(v, "origVal");
-      if (analysisVal == null || origVal == null) continue;
-      validValues++;
-
-      BigDecimal refLowVal = Values.getFieldNumberValue(v, "refLowVal");
-      BigDecimal refHighVal = Values.getFieldNumberValue(v, "refHighVal");
-
-      // Check whether the required reference limit exists for the chosen direction
-      boolean refExists =
-          (limType == Limit.LOWER && refLowVal != null)
-              || (limType == Limit.UPPER && refHighVal != null);
-
-      if (!refExists) {
-        hasMissingRef = true;
-        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
-        continue;
-      }
-
-      String origUnit = Values.getFieldStringValue(v, "origUnit");
-      String refLowUnit = Values.getFieldStringValue(v, "refLowUnit");
-      String refHighUnit = Values.getFieldStringValue(v, "refHighUnit");
-
-      // Evaluate the observation against its own reference range (inclusive boundaries)
-      RefRange.Result res =
-          RefRange.check(
-              origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit, limType);
-
-      if (res == RefRange.Result.NOT_IN_RANGE) {
-        // Only out-of-range values can elevate the severity above 0
-        int severity = checkSeverity(analysisVal, limType, limits);
-        if (severity > maxSeverity) maxSeverity = severity;
-      } else if (res == RefRange.Result.CONVERSION_NOT_POSSIBLE) {
-        // Unit conversion failed; record this value as potentially problematic
-        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
-      }
-      // Note: If res == RefRange.Result.IN_RANGE, the observation contributes severity 0 (normal)
-    }
+    EvaluationResult res = evaluateAll(vals, limType, limits);
+    Set<Integer> sevs = res.severities();
 
     // No usable phenotype values were present at all
-    if (validValues == 0) return -1;
+    if (sevs.contains(-1)) return -1;
+
+    // Determine the highest confirmed severity level across all verifiable observations
+    int maxSeverity = Collections.max(sevs);
 
     // If at least one observation could not be checked against its reference range, verify whether
     // its worst-case severity (assuming it were out of range) could exceed the confirmed
     // maxSeverity.
     // If not, the confirmed maxSeverity is already final; otherwise, the result is undecidable.
-    if (invalidExtremeVal != null
-        && checkSeverity(invalidExtremeVal, limType, limits) > maxSeverity)
-      return hasMissingRef ? -2 : -3;
+    if (res.invalidExtremeVal() != null
+        && checkSeverity(res.invalidExtremeVal(), limType, limits) > maxSeverity) {
+      return sevs.contains(-2) ? -2 : -3;
+    }
 
     return maxSeverity;
-  }
-
-  /**
-   * Updates the most extreme candidate value in the direction of higher severity (maximum for upper
-   * limits, minimum for lower limits).
-   */
-  private static BigDecimal updateExtreme(BigDecimal current, BigDecimal candidate, Limit limType) {
-    return (limType == Limit.UPPER)
-        ? ObjectUtils.max(current, candidate)
-        : ObjectUtils.min(current, candidate);
-  }
-
-  /**
-   * Determines the severity grade (1 .. limits.size() + 1) for a value already known (or assumed)
-   * to be outside the reference range. Thresholds are inclusive for the milder severity grade.
-   */
-  private static int checkSeverity(BigDecimal analysisVal, Limit limType, List<BigDecimal> limits) {
-    for (int i = limits.size() - 1; i >= 0; i--) {
-      if ((limType == Limit.UPPER && analysisVal.compareTo(limits.get(i)) > 0)
-          || (limType == Limit.LOWER && analysisVal.compareTo(limits.get(i)) < 0)) {
-        return i + 2;
-      }
-    }
-    return 1;
   }
 }
