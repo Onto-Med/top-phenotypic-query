@@ -8,6 +8,7 @@ import module java.base;
 import care.smith.top.model.ItemType;
 import care.smith.top.model.Phenotype;
 import care.smith.top.model.Value;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.bool.Not;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AllInRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AllOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtLeastInRefRange;
@@ -21,11 +22,13 @@ import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinInR
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinOutOfRefRange;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severities;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severity;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.Exists;
 import care.smith.top.top_phenotypic_query.result.ResultSet;
 import care.smith.top.top_phenotypic_query.util.Values;
 import care.smith.top.top_phenotypic_query.util.builder.Exp;
 import care.smith.top.top_phenotypic_query.util.builder.Phe;
 import care.smith.top.top_phenotypic_query.util.builder.Que;
+import care.smith.top.top_phenotypic_query.util.builder.Res;
 import org.junit.jupiter.api.Test;
 
 public class RefRangeFunctionsTest {
@@ -35,12 +38,29 @@ public class RefRangeFunctionsTest {
   private static final Phenotype obs =
       new Phe("obs", "http://loinc.org", "123").itemType(ItemType.OBSERVATION).number().get();
 
+  private static final Phenotype obsNotExists =
+      new Phe("obsNotExists").expression(Not.of(Exists.of(obs))).get();
+
   private static final Phenotype allIn = new Phe("allIn").expression(AllInRefRange.of(obs)).get();
   private static final Phenotype allOut =
       new Phe("allOut").expression(AllOutOfRefRange.of(obs)).get();
 
   private static final Phenotype atLeastInDefault =
       new Phe("atLeastInDefault").expression(AtLeastInRefRange.of(obs)).get();
+
+  private static final Phenotype atLeastInDefaultE1 =
+      new Phe("atLeastInDefaultE1").restriction(atLeastInDefault, Res.of(1)).get();
+  private static final Phenotype atLeastInDefaultE0 =
+      new Phe("atLeastInDefaultE0").restriction(atLeastInDefault, Res.of(0)).get();
+  private static final Phenotype atLeastInDefaultE_2 =
+      new Phe("atLeastInDefaultE_2").restriction(atLeastInDefault, Res.of(-2)).get();
+  private static final Phenotype atLeastInDefaultE_3 =
+      new Phe("atLeastInDefaultE_3").restriction(atLeastInDefault, Res.of(-3)).get();
+  private static final Phenotype atLeastInDefaultLe_2 =
+      new Phe("atLeastInDefaultLe_2").restriction(atLeastInDefault, Res.le(-2)).get();
+  private static final Phenotype atLeastInDefaultE_2_3 =
+      new Phe("atLeastInDefaultE_2_3").restriction(atLeastInDefault, Res.of(-2, -3)).get();
+
   private static final Phenotype atLeastIn2 =
       new Phe("atLeastIn2").expression(AtLeastInRefRange.of(obs, 2)).get();
   private static final Phenotype atLeastOutDefault =
@@ -72,6 +92,18 @@ public class RefRangeFunctionsTest {
       new Phe("severityLower").expression(Severity.of(obs, Limit.LOWER, 8, 5)).get();
   private static final Phenotype severityUpper =
       new Phe("severityUpper").expression(Severity.of(obs, Limit.UPPER, 25, 30)).get();
+
+  private static final Phenotype severityUpperE0 =
+      new Phe("severityUpperE0").restriction(severityUpper, Res.of(0)).get();
+  private static final Phenotype severityUpperE1 =
+      new Phe("severityUpperE1").restriction(severityUpper, Res.of(1)).get();
+  private static final Phenotype severityUpperE2 =
+      new Phe("severityUpperE2").restriction(severityUpper, Res.of(2)).get();
+  private static final Phenotype severityUpperE3 =
+      new Phe("severityUpperE3").restriction(severityUpper, Res.of(3)).get();
+  private static final Phenotype severityUpperLe_2 =
+      new Phe("severityUpperLe_2").restriction(severityUpper, Res.le(-2)).get();
+
   private static final Phenotype severityUpperUnsorted =
       new Phe("severityUpperUnsorted").expression(Severity.of(obs, Limit.UPPER, 30, 25)).get();
 
@@ -88,6 +120,18 @@ public class RefRangeFunctionsTest {
       new Phe("severitiesLower").expression(Severities.of(obs, Limit.LOWER, 8, 5)).get();
   private static final Phenotype severitiesUpper =
       new Phe("severitiesUpper").expression(Severities.of(obs, Limit.UPPER, 25, 30)).get();
+
+  private static final Phenotype severitiesUpperE0 =
+      new Phe("severitiesUpperE0").restriction(severitiesUpper, Res.of(0)).get();
+  private static final Phenotype severitiesUpperE1 =
+      new Phe("severitiesUpperE1").restriction(severitiesUpper, Res.of(1)).get();
+  private static final Phenotype severitiesUpperE2 =
+      new Phe("severitiesUpperE2").restriction(severitiesUpper, Res.of(2)).get();
+  private static final Phenotype severitiesUpperE3 =
+      new Phe("severitiesUpperE3").restriction(severitiesUpper, Res.of(3)).get();
+  private static final Phenotype severitiesUpperLe_2 =
+      new Phe("severitiesUpperLe_2").restriction(severitiesUpper, Res.le(-2)).get();
+
   private static final Phenotype severitiesUpperUnsorted =
       new Phe("severitiesUpperUnsorted").expression(Severities.of(obs, Limit.UPPER, 30, 25)).get();
 
@@ -141,6 +185,17 @@ public class RefRangeFunctionsTest {
     assertResult(rsDefault, "7", atLeastInDefault, -3);
     assertResult(rsDefault, "8", atLeastInDefault, 1);
     assertResult(rsDefault, "10", atLeastInDefault, -2);
+
+    assertResults(
+        atLeastInDefault, atLeastInDefaultE1, "1", "3", "4", "8", "11", "12", "13", "15", "23");
+    assertResults(atLeastInDefault, atLeastInDefaultE0, "2", "18", "19", "22");
+    assertResults(obs, obsNotExists, "5");
+    assertResults(atLeastInDefault, atLeastInDefaultE_2, "6", "9", "10", "14", "16", "20");
+    assertResults(atLeastInDefault, atLeastInDefaultE_3, "7", "17", "21");
+    assertResults(
+        atLeastInDefault, atLeastInDefaultLe_2, "6", "9", "10", "14", "16", "20", "7", "17", "21");
+    assertResults(
+        atLeastInDefault, atLeastInDefaultE_2_3, "6", "9", "10", "14", "16", "20", "7", "17", "21");
 
     ResultSet rs2 = executeQuery(atLeastIn2);
     assertResult(rs2, "1", atLeastIn2, 1);
@@ -359,6 +414,13 @@ public class RefRangeFunctionsTest {
         "15",
         severityUpper,
         -3); // 10.0 (grade 0) + failed conv 30.0 (worst-case grade 2 > 0 -> -3)
+
+    assertResults(severityUpper, severityUpperE0, "1", "11", "18");
+    assertResults(severityUpper, severityUpperE1, "2", "3", "4", "13", "22");
+    assertResults(severityUpper, severityUpperE2, "9", "19", "23");
+    assertResults(severityUpper, severityUpperE3, "20");
+    assertResults(
+        severityUpper, severityUpperLe_2, "6", "7", "8", "10", "12", "14", "15", "16", "17", "21");
 
     // Unsorted thresholds (30, 25) must produce identical results
     ResultSet rsUnsorted = executeQuery(severityUpperUnsorted);
@@ -602,6 +664,42 @@ public class RefRangeFunctionsTest {
     assertResults(rs, "7", severitiesUpper, -3); // failed conv
     assertResults(rs, "15", severitiesUpper, 0, -3); // 10.0 (0) + failed conv (-3)
 
+    assertResults(
+        severitiesUpper,
+        severitiesUpperE0,
+        "1",
+        "2",
+        "3",
+        "4",
+        "8",
+        "11",
+        "12",
+        "13",
+        "15",
+        "18",
+        "21",
+        "23");
+    assertResults(severitiesUpper, severitiesUpperE1, "2", "3", "4", "13", "19", "22", "23");
+    assertResults(severitiesUpper, severitiesUpperE2, "9", "19", "23");
+    assertResults(severitiesUpper, severitiesUpperE3, "20");
+    assertResults(
+        severitiesUpper,
+        severitiesUpperLe_2,
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "12",
+        "14",
+        "15",
+        "16",
+        "17",
+        "20",
+        "21",
+        "22",
+        "23");
+
     // Unsorted thresholds (30, 25) must produce identical results
     ResultSet rsUnsorted = executeQuery(severitiesUpperUnsorted);
     assertResults(rsUnsorted, "19", severitiesUpperUnsorted, 1, 2);
@@ -613,6 +711,17 @@ public class RefRangeFunctionsTest {
     return q.executeSqlFromResources(
             "INTERPOLAR_DB_2/db.sql", "INTERPOLAR_DB_2/ref_range_functions.sql")
         .execute();
+  }
+
+  private void assertResults(Phenotype phe, Phenotype restr, String... expectedSubjects)
+      throws InstantiationException {
+    ResultSet rs =
+        new Que(CONFIG, obs, phe, restr)
+            .inc(restr)
+            .executeSqlFromResources(
+                "INTERPOLAR_DB_2/db.sql", "INTERPOLAR_DB_2/ref_range_functions.sql")
+            .execute();
+    assertEquals(Set.of(expectedSubjects), rs.getSubjectIds());
   }
 
   private void assertResults(ResultSet rs, String subjectId, Phenotype phe, Integer... expected) {
