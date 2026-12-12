@@ -82,7 +82,8 @@ VALUES
   -- Encounter 11: Unit conversion in RefRange (orig=0.15 g/L = 15 mg/dL, ref=10..20 mg/dL -> IN_RANGE)
   ('11a', 'Encounter/11', 'Patient/1', '123', '2023-11-02', 15.0, 'mg/dL', 'converted', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 0.15, 'g/L'),
 
-  -- Encounter 12: One-sided reference ranges (low-only >= 10, high-only <= 20 -> both IN_RANGE)
+  -- Encounter 12: One-sided reference ranges (low-only >= 10, high-only <= 20 -> both IN_RANGE;
+  -- opposite-direction checks cannot be inferred because 50.0 > 10 and 2.0 < 20 -> -2)
   ('12a', 'Encounter/12', 'Patient/1', '123', '2023-12-02', 50.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', NULL, NULL, 'normal', 50.0, 'mg/dL'),
   ('12b', 'Encounter/12', 'Patient/1', '123', '2023-12-03',  2.0, 'mg/dL', 'already_reference_unit', NULL, NULL, 20.0, 'mg/dL', 'normal',  2.0, 'mg/dL'),
 
@@ -124,7 +125,8 @@ VALUES
   ('21a', 'Encounter/21', 'Patient/1', '123', '2024-09-02',  3.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  3.0, 'mg/dL'),
   ('21b', 'Encounter/21', 'Patient/1', '123', '2024-09-03',  7.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal',  7.0, 'kg'),
 
-  -- Encounter 22: One-sided reference ranges with OUT_OF_RANGE values (low-only >= 10 with 8.0=OUT; high-only <= 20 with 22.0=OUT)
+  -- Encounter 22: One-sided reference ranges with OUT_OF_RANGE values (8.0 < 10 -> OUT for LOWER,
+  -- inferred IN_RANGE for UPPER [8.0 <= 10]; 22.0 > 20 -> OUT for UPPER, inferred IN_RANGE for LOWER [22.0 >= 20])
   ('22a', 'Encounter/22', 'Patient/1', '123', '2024-10-02',  8.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', NULL, NULL, 'normal',  8.0, 'mg/dL'),
   ('22b', 'Encounter/22', 'Patient/1', '123', '2024-10-03', 22.0, 'mg/dL', 'already_reference_unit', NULL, NULL, 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL'),
   

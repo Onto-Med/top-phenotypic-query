@@ -15,9 +15,25 @@ record RefRange(
   enum Result {
     IN_RANGE,
     NOT_IN_RANGE,
+    MISSING_REF,
     CONVERSION_NOT_POSSIBLE
   }
 
+  /**
+   * Evaluates whether an observation value falls within the specified reference range limit(s).
+   *
+   * <p>If the requested boundary is missing on a one-sided reference range, the value can still be
+   * proven {@link Result#IN_RANGE} via the opposite boundary:
+   *
+   * <ul>
+   *   <li>For {@link Limit#UPPER} with missing {@code refHighVal}: if {@code origVal <= refLowVal},
+   *       it must also be {@code <= refHighVal} (assuming {@code refLowVal <= refHighVal}).
+   *   <li>For {@link Limit#LOWER} with missing {@code refLowVal}: if {@code origVal >= refHighVal},
+   *       it must also be {@code >= refLowVal}.
+   * </ul>
+   *
+   * Otherwise, {@link Result#MISSING_REF} is returned.
+   */
   static Result check(
       BigDecimal origVal,
       String origUnit,
@@ -26,10 +42,42 @@ record RefRange(
       BigDecimal refHighVal,
       String refHighUnit,
       Limit limit) {
-    BigDecimal effectiveLow = (limit == Limit.UPPER) ? null : refLowVal;
-    BigDecimal effectiveHigh = (limit == Limit.LOWER) ? null : refHighVal;
-    return new RefRange(origVal, origUnit, effectiveLow, refLowUnit, effectiveHigh, refHighUnit)
-        .inRange();
+    // Neither lower nor upper reference bound is defined
+    if (refLowVal == null && refHighVal == null) return Result.MISSING_REF;
+
+    // Mask out the boundary that is not relevant for the requested evaluation direction
+    RefRange range =
+        new RefRange(
+            origVal,
+            origUnit,
+            (limit == Limit.UPPER) ? null : refLowVal,
+            refLowUnit,
+            (limit == Limit.LOWER) ? null : refHighVal,
+            refHighUnit);
+
+    // One-sided lower-only range evaluated against UPPER: origVal <= refLowVal implies IN_RANGE
+    if (limit == Limit.UPPER && refHighVal == null)
+      return range.checkOppositeBound(refLowVal, range.getLowUnit(), cmp -> cmp <= 0);
+
+    // One-sided upper-only range evaluated against LOWER: origVal >= refHighVal implies IN_RANGE
+    if (limit == Limit.LOWER && refLowVal == null)
+      return range.checkOppositeBound(refHighVal, range.getHighUnit(), cmp -> cmp >= 0);
+
+    return range.inRange();
+  }
+
+  /**
+   * Converts {@code origVal} into {@code boundUnit} and checks whether it satisfies {@code
+   * inRangeCondition} against the opposite reference boundary. Returns {@link Result#MISSING_REF}
+   * if the condition does not hold (because the requested boundary is unknown).
+   */
+  private Result checkOppositeBound(
+      BigDecimal boundVal, String boundUnit, IntPredicate inRangeCondition) {
+    Optional<BigDecimal> converted = toTargetUnit(origVal, origUnit, boundUnit);
+    if (converted.isEmpty()) return Result.CONVERSION_NOT_POSSIBLE;
+    return inRangeCondition.test(converted.get().compareTo(boundVal))
+        ? Result.IN_RANGE
+        : Result.MISSING_REF;
   }
 
   private String getLowUnit() {

@@ -23,6 +23,10 @@ record RefRangeStats(
     return evaluate(vals, limit, null);
   }
 
+  /**
+   * Evaluates all phenotype values against their reference ranges and aggregates hit, miss,
+   * missing-reference, and failed-conversion counts. Stops early if {@code stopCondition} is met.
+   */
   static RefRangeStats evaluate(List<Value> vals, Limit limit, StopCondition stopCondition) {
     int validValues = 0;
     int hits = 0;
@@ -31,36 +35,27 @@ record RefRangeStats(
     int failedConvCount = 0;
 
     for (Value v : vals) {
+      // Skip entries without an original measurement value
       BigDecimal origVal = Values.getFieldNumberValue(v, "origVal");
       if (origVal == null) continue;
       validValues++;
 
       BigDecimal refLowVal = Values.getFieldNumberValue(v, "refLowVal");
       BigDecimal refHighVal = Values.getFieldNumberValue(v, "refHighVal");
-
-      boolean missingRef =
-          switch (limit) {
-            case BOTH -> refLowVal == null && refHighVal == null;
-            case LOWER -> refLowVal == null;
-            case UPPER -> refHighVal == null;
-          };
-
-      if (missingRef) {
-        missingRefCount++;
-        continue;
-      }
-
       String origUnit = Values.getFieldStringValue(v, "origUnit");
       String refLowUnit = Values.getFieldStringValue(v, "refLowUnit");
       String refHighUnit = Values.getFieldStringValue(v, "refHighUnit");
 
+      // Delegate range evaluation (including unit conversion and one-sided range inference)
       switch (RefRange.check(
           origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit, limit)) {
         case IN_RANGE -> hits++;
         case NOT_IN_RANGE -> misses++;
+        case MISSING_REF -> missingRefCount++;
         case CONVERSION_NOT_POSSIBLE -> failedConvCount++;
       }
 
+      // Short-circuit if the caller's decision threshold is already satisfied
       if (stopCondition != null && stopCondition.shouldStop(hits, misses)) break;
     }
 

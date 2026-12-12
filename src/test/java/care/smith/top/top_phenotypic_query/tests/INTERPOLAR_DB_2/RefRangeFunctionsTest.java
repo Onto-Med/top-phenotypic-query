@@ -135,6 +135,39 @@ public class RefRangeFunctionsTest {
   private static final Phenotype severitiesUpperUnsorted =
       new Phe("severitiesUpperUnsorted").expression(Severities.of(obs, Limit.UPPER, 30, 25)).get();
 
+  private static final Phenotype maxInUpper =
+      new Phe("maxInUpper")
+          .expression(MaxInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype maxOutUpper =
+      new Phe("maxOutUpper")
+          .expression(MaxOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype minInLower =
+      new Phe("minInLower")
+          .expression(MinInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype minOutLower =
+      new Phe("minOutLower")
+          .expression(MinOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+
+  private static final Phenotype atLeastIn2Upper =
+      new Phe("atLeastIn2Upper")
+          .expression(
+              AtLeastInRefRange.of(Exp.of(obs), Exp.of(2), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype atLeastOutLower =
+      new Phe("atLeastOutLower")
+          .expression(AtLeastOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype atMostOut0Lower =
+      new Phe("atMostOut0Lower")
+          .expression(
+              AtMostOutOfRefRange.of(
+                  Exp.of(obs), Exp.of(0), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+
   @Test
   void allInRefRangeAllReturnValues() throws InstantiationException {
     ResultSet rs = executeQuery(allIn);
@@ -436,23 +469,25 @@ public class RefRangeFunctionsTest {
     assertResult(rsAllIn, "12", allIn, 1);
     assertResult(rsAllIn, "22", allIn, 0);
 
-    // Evaluating ONLY lower limit on Encounter 12: 12b has NULL refLowVal -> -2
+    // Evaluating ONLY lower limit on Encounter 12: 12b has NULL refLowVal and 2.0 < 20.0
+    // (cannot infer >= refLowVal) -> -2
     ResultSet rsLower = executeQuery(allInLower);
     assertResult(rsLower, "12", allInLower, -2);
     assertResult(
         rsLower,
         "22",
         allInLower,
-        0); // 22a (8.0 < 10.0) is OUT_OF_RANGE -> 0 (miss beats -2 on 22b)
+        0); // 22a (8.0 < 10.0) is OUT_OF_RANGE, 22b (22.0 >= 20.0) inferred IN_RANGE -> 0
 
-    // Evaluating ONLY upper limit on Encounter 12: 12a has NULL refHighVal -> -2
+    // Evaluating ONLY upper limit on Encounter 12: 12a has NULL refHighVal and 50.0 > 10.0
+    // (cannot infer <= refHighVal) -> -2
     ResultSet rsUpper = executeQuery(allInUpper);
     assertResult(rsUpper, "12", allInUpper, -2);
     assertResult(
         rsUpper,
         "22",
         allInUpper,
-        0); // 22b (22.0 > 20.0) is OUT_OF_RANGE -> 0 (miss beats -2 on 22a)
+        0); // 22b (22.0 > 20.0) is OUT_OF_RANGE, 22a (8.0 <= 10.0) inferred IN_RANGE -> 0
   }
 
   @Test
@@ -476,12 +511,20 @@ public class RefRangeFunctionsTest {
     assertResult(rsAllOutLower, "3", allOutLower, 0); // all >= 10 -> none out of lower
     assertResult(rsAllOutLower, "2", allOutLower, 0); // 25.0 >= 10 -> in lower -> 0
     assertResult(rsAllOutLower, "12", allOutLower, 0); // 50.0 >= 10 (in lower) -> 0
-    assertResult(rsAllOutLower, "22", allOutLower, -2); // 8.0 < 10 (out), 22b has NULL low -> -2
+    assertResult(
+        rsAllOutLower,
+        "22",
+        allOutLower,
+        0); // 8.0 < 10 (out), 22b (22.0 >= 20) inferred IN_RANGE -> 0
 
     ResultSet rsAllOutUpper = executeQuery(allOutUpper);
     assertResult(rsAllOutUpper, "3", allOutUpper, 0); // 12 & 15 <= 20 -> 0
     assertResult(rsAllOutUpper, "12", allOutUpper, 0); // 2.0 <= 20 (in upper) -> 0
-    assertResult(rsAllOutUpper, "22", allOutUpper, -2); // 22.0 > 20 (out), 22a has NULL high -> -2
+    assertResult(
+        rsAllOutUpper,
+        "22",
+        allOutUpper,
+        0); // 22.0 > 20 (out), 22a (8.0 <= 10) inferred IN_RANGE -> 0
 
     // --- Extremum functions (MaxIn / MaxOut / MinIn / MinOut) with explicit Limit ---
     Phenotype maxInLower =
@@ -505,23 +548,28 @@ public class RefRangeFunctionsTest {
     ResultSet rsMaxInLower = executeQuery(maxInLower);
     assertResult(rsMaxInLower, "3", maxInLower, 1);
     assertResult(rsMaxInLower, "12", maxInLower, 1); // max=50.0 >= 10 -> 1
-    assertResult(rsMaxInLower, "22", maxInLower, -2); // max=22.0 has NULL refLowVal -> -2
+    assertResult(
+        rsMaxInLower,
+        "22",
+        maxInLower,
+        1); // max=22.0 >= 20.0 (refHighVal) -> inferred IN_RANGE -> 1
 
     ResultSet rsMaxOutLower = executeQuery(maxOutLower);
     assertResult(rsMaxOutLower, "3", maxOutLower, 0);
     assertResult(rsMaxOutLower, "12", maxOutLower, 0);
-    assertResult(rsMaxOutLower, "22", maxOutLower, -2);
+    assertResult(rsMaxOutLower, "22", maxOutLower, 0); // max=22.0 >= 20.0 -> inferred IN_RANGE -> 0
 
     // Encounter 2: min=5.0 (in upper [<=20] -> MinInUpper=1, MinOutUpper=0)
     ResultSet rsMinInUpper = executeQuery(minInUpper);
     assertResult(rsMinInUpper, "2", minInUpper, 1);
     assertResult(rsMinInUpper, "12", minInUpper, 1); // min=2.0 <= 20 -> 1
-    assertResult(rsMinInUpper, "22", minInUpper, -2); // min=8.0 has NULL refHighVal -> -2
+    assertResult(
+        rsMinInUpper, "22", minInUpper, 1); // min=8.0 <= 10.0 (refLowVal) -> inferred IN_RANGE -> 1
 
     ResultSet rsMinOutUpper = executeQuery(minOutUpper);
     assertResult(rsMinOutUpper, "2", minOutUpper, 0);
     assertResult(rsMinOutUpper, "12", minOutUpper, 0);
-    assertResult(rsMinOutUpper, "22", minOutUpper, -2);
+    assertResult(rsMinOutUpper, "22", minOutUpper, 0); // min=8.0 <= 10.0 -> inferred IN_RANGE -> 0
 
     // --- 2- & 3-argument count functions (AtLeast* / AtMost*) with explicit Limit ---
     Phenotype atLeastInUpper =
@@ -551,38 +599,77 @@ public class RefRangeFunctionsTest {
                     Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.LOWER.getValue())))
             .get();
 
-    // Encounter 2 (5.0, 9.9, 25.0 with ref [10..20]):
-    // UPPER: 5.0 & 9.9 are <= 20 (2 in upper), 25.0 > 20 (1 out of upper)
-    // LOWER: 5.0 & 9.9 are < 10 (2 out of lower), 25.0 >= 10 (1 in lower)
+    // Encounter 22 (8.0 [10..null], 22.0 [null..20]):
+    // UPPER: 8.0 <= 10.0 -> inferred IN_RANGE (1 hit), 22.0 > 20.0 -> OUT_OF_RANGE (1 miss)
+    // LOWER: 8.0 < 10.0 -> OUT_OF_RANGE (1 miss), 22.0 >= 20.0 -> inferred IN_RANGE (1 hit)
     assertResult(executeQuery(atLeastInUpper), "2", atLeastInUpper, 1);
     assertResult(
         executeQuery(atLeastInUpper),
         "22",
         atLeastInUpper,
-        -2); // 22.0 > 20 (miss), 8.0 has NULL high -> -2
+        1); // 8.0 <= 10.0 -> inferred IN_RANGE -> 1
 
     assertResult(executeQuery(atLeastOut2Lower), "2", atLeastOut2Lower, 1);
     assertResult(
         executeQuery(atLeastOut2Lower),
         "22",
         atLeastOut2Lower,
-        -2); // only 1 miss (8.0) + 1 NULL high -> -2
+        0); // only 1 miss (8.0), 22.0 >= 20.0 is inferred IN_RANGE -> 0
 
     assertResult(
-        executeQuery(atMostIn0Upper), "22", atMostIn0Upper, -2); // 0 hits + 1 unknown > 0 -> -2
+        executeQuery(atMostIn0Upper),
+        "22",
+        atMostIn0Upper,
+        0); // 8.0 <= 10.0 -> 1 inferred hit > 0 -> 0
     assertResult(executeQuery(atMostIn1Upper), "2", atMostIn1Upper, 0); // 2 values <= 20 > 1 -> 0
     assertResult(
-        executeQuery(atMostIn1Upper),
-        "22",
-        atMostIn1Upper,
-        1); // 0 hits + 1 unknown <= 1 -> 1 (decidable!)
+        executeQuery(atMostIn1Upper), "22", atMostIn1Upper, 1); // 1 inferred hit (8.0) <= 1 -> 1
 
     assertResult(executeQuery(atMostOut1Lower), "2", atMostOut1Lower, 0); // 2 values < 10 > 1 -> 0
     assertResult(
         executeQuery(atMostOut1Lower),
         "22",
         atMostOut1Lower,
-        -2); // 1 miss (8.0) + 1 unknown > 1 -> -2
+        1); // 1 miss (8.0) + 1 inferred hit (22.0 >= 20.0) -> 1 miss <= 1 -> 1
+
+    // --- Explicit Limit -> -2 (Encounter 6 without ref range & Encounter 12 non-inferable
+    // one-sided) ---
+    assertResult(rsAllOutLower, "6", allOutLower, -2);
+    assertResult(rsAllOutUpper, "6", allOutUpper, -2);
+
+    assertResult(
+        executeQuery(maxInUpper),
+        "12",
+        maxInUpper,
+        -2); // max=50.0 [10..null] -> cannot infer UPPER -> -2
+    assertResult(executeQuery(maxOutUpper), "12", maxOutUpper, -2);
+    assertResult(
+        executeQuery(minInLower),
+        "12",
+        minInLower,
+        -2); // min=2.0 [null..20] -> cannot infer LOWER -> -2
+    assertResult(executeQuery(minOutLower), "12", minOutLower, -2);
+
+    assertResult(
+        executeQuery(atLeastIn2Upper),
+        "12",
+        atLeastIn2Upper,
+        -2); // 1 hit (2.0) + 1 unknown (50.0) -> -2
+    assertResult(
+        executeQuery(atLeastOutLower),
+        "12",
+        atLeastOutLower,
+        -2); // 0 misses + 1 unknown (2.0) -> -2
+    assertResult(
+        executeQuery(atMostIn1Upper),
+        "12",
+        atMostIn1Upper,
+        -2); // 1 hit (2.0) + 1 unknown (50.0) > 1 -> -2
+    assertResult(
+        executeQuery(atMostOut0Lower),
+        "12",
+        atMostOut0Lower,
+        -2); // 0 misses + 1 unknown (2.0) > 0 -> -2
   }
 
   @Test
@@ -678,6 +765,7 @@ public class RefRangeFunctionsTest {
         "15",
         "18",
         "21",
+        "22",
         "23");
     assertResults(severitiesUpper, severitiesUpperE1, "2", "3", "4", "13", "19", "22", "23");
     assertResults(severitiesUpper, severitiesUpperE2, "9", "19", "23");
@@ -697,7 +785,6 @@ public class RefRangeFunctionsTest {
         "17",
         "20",
         "21",
-        "22",
         "23");
 
     // Unsorted thresholds (30, 25) must produce identical results

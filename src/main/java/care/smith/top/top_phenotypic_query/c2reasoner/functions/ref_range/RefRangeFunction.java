@@ -29,24 +29,20 @@ abstract class RefRangeFunction extends FunctionEntity {
     args = c2r.calculateCheckValues(args);
     if (args == null) return Exp.of(-1);
 
-    Integer maxArgNum = getFunction().getMaxArgumentNumber();
-
     Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(0));
-    if (args.size() == 2) {
-      if (Objects.equals(maxArgNum, 2))
+    if (this instanceof Severities) {
+      Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
+      Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args.subList(2, args.size()));
+    } else if (args.size() == 2) {
+      if (Objects.equals(getFunction().getMaxArgumentNumber(), 2)) {
         Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
-      else
-        Exceptions.checkArgumentTypes(getFunction(), args.get(1), DataType.NUMBER, DataType.STRING);
-    } else if (args.size() >= 3) {
-      if (Objects.equals(maxArgNum, 3)) {
-        Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
-        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
       } else {
-        Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(1));
-        Exceptions.checkArgumentsType(getFunction(), DataType.NUMBER, args.subList(2, args.size()));
+        Exceptions.checkArgumentTypes(getFunction(), args.get(1), DataType.NUMBER, DataType.STRING);
       }
+    } else if (args.size() == 3) {
+      Exceptions.checkArgumentType(getFunction(), DataType.NUMBER, args.get(1));
+      Exceptions.checkArgumentType(getFunction(), DataType.STRING, args.get(2));
     }
-
     return calculate(args.get(0).getValues(), args);
   }
 
@@ -59,12 +55,12 @@ abstract class RefRangeFunction extends FunctionEntity {
         : Limit.BOTH;
   }
 
-  protected int getNum(List<Expression> args, BigDecimal min) {
+  protected int getNum(List<Expression> args, BigDecimal minAllowed) {
     return (args.size() > 1 && Expressions.getDataType(args.get(1)) == DataType.NUMBER)
         ? Exceptions.checkArgumentValue(
                 getFunction(),
-                n -> n.compareTo(min) >= 0,
-                "must be >= " + min.toPlainString(),
+                n -> n.compareTo(minAllowed) >= 0,
+                "must be >= " + minAllowed.toPlainString(),
                 args.get(1))
             .intValue()
         : 1;

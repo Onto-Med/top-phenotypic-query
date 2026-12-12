@@ -1,11 +1,6 @@
 package care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import module java.base;
 
 import care.smith.top.model.Expression;
 import care.smith.top.model.Phenotype;
@@ -178,23 +173,11 @@ public class Severities extends RefRangeFunction {
 
       BigDecimal refLowVal = Values.getFieldNumberValue(v, "refLowVal");
       BigDecimal refHighVal = Values.getFieldNumberValue(v, "refHighVal");
-
-      // Check whether the required reference limit exists for the chosen direction
-      boolean refExists =
-          (limType == Limit.LOWER && refLowVal != null)
-              || (limType == Limit.UPPER && refHighVal != null);
-
-      if (!refExists) {
-        severities.add(-2);
-        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
-        continue;
-      }
-
       String origUnit = Values.getFieldStringValue(v, "origUnit");
       String refLowUnit = Values.getFieldStringValue(v, "refLowUnit");
       String refHighUnit = Values.getFieldStringValue(v, "refHighUnit");
 
-      // Evaluate the observation against its own reference range (inclusive boundaries)
+      // Evaluate the observation against its own reference range (including one-sided inference)
       RefRange.Result res =
           RefRange.check(
               origVal, origUnit, refLowVal, refLowUnit, refHighVal, refHighUnit, limType);
@@ -203,7 +186,12 @@ public class Severities extends RefRangeFunction {
         severities.add(0);
       } else if (res == RefRange.Result.NOT_IN_RANGE) {
         severities.add(checkSeverity(analysisVal, limType, limits));
+      } else if (res == RefRange.Result.MISSING_REF) {
+        // Required reference bound is missing and could not be inferred from the opposite bound
+        severities.add(-2);
+        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
       } else if (res == RefRange.Result.CONVERSION_NOT_POSSIBLE) {
+        // Unit conversion between measurement value and reference range failed
         severities.add(-3);
         invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
       }
