@@ -104,10 +104,21 @@ public class Severities extends RefRangeFunction {
   private static final Severities INSTANCE = new Severities();
 
   /**
-   * Holds the collected severity levels (including error codes -1, -2, -3) alongside the most
-   * extreme normalised value among observations that could not be verified.
+   * Holds all distinct severity levels (including error codes -1, -2, -3) alongside the most
+   * extreme normalised values tracked separately for unverified observations:
+   *
+   * <ul>
+   *   <li>{@code missingRefExtremeVal}: most extreme value among observations lacking a required
+   *       reference range ({@code -2}).
+   *   <li>{@code failedConvExtremeVal}: most extreme value among observations whose unit conversion
+   *       failed ({@code -3}).
+   * </ul>
+   *
+   * Separating these two extremes allows {@link Severity} to determine the exact cause if an
+   * unverified observation could potentially exceed the highest confirmed severity level.
    */
-  protected record EvaluationResult(Set<Integer> severities, BigDecimal invalidExtremeVal) {}
+  protected record EvaluationResult(
+      Set<Integer> severities, BigDecimal missingRefExtremeVal, BigDecimal failedConvExtremeVal) {}
 
   private Severities() {
     super("severities", 3);
@@ -151,15 +162,18 @@ public class Severities extends RefRangeFunction {
   /**
    * Evaluates all phenotype values against their respective reference ranges and collects all
    * distinct severity levels as well as error codes (-1, -2, -3). Also tracks the most extreme
-   * unverified value for subclasses like {@link Severity}.
+   * unverified values separately for missing reference ranges and failed unit conversions so
+   * subclasses like {@link Severity} can resolve ambiguity accurately.
    */
   protected static EvaluationResult evaluateAll(
       List<Value> vals, Limit limType, List<BigDecimal> limits) {
     Set<Integer> severities = new HashSet<>();
 
-    // Tracks the most extreme normalised value among observations that cannot be verified
-    // (either due to a missing reference range or a failed unit conversion)
-    BigDecimal invalidExtremeVal = null;
+    // Track the most extreme normalised value per error category independently:
+    // - missingRefExtremeVal for observations with a missing reference range (-2)
+    // - failedConvExtremeVal for observations with a failed unit conversion (-3)
+    BigDecimal missingRefExtremeVal = null;
+    BigDecimal failedConvExtremeVal = null;
     int validValues = 0;
 
     for (Value v : vals) {
@@ -189,18 +203,18 @@ public class Severities extends RefRangeFunction {
       } else if (res == RefRange.Result.MISSING_REF) {
         // Required reference bound is missing and could not be inferred from the opposite bound
         severities.add(-2);
-        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
+        missingRefExtremeVal = updateExtreme(missingRefExtremeVal, analysisVal, limType);
       } else if (res == RefRange.Result.CONVERSION_NOT_POSSIBLE) {
         // Unit conversion between measurement value and reference range failed
         severities.add(-3);
-        invalidExtremeVal = updateExtreme(invalidExtremeVal, analysisVal, limType);
+        failedConvExtremeVal = updateExtreme(failedConvExtremeVal, analysisVal, limType);
       }
     }
 
     // No usable phenotype values were present at all
-    if (validValues == 0) return new EvaluationResult(Set.of(-1), null);
+    if (validValues == 0) return new EvaluationResult(Set.of(-1), null, null);
 
-    return new EvaluationResult(severities, invalidExtremeVal);
+    return new EvaluationResult(severities, missingRefExtremeVal, failedConvExtremeVal);
   }
 
   /**

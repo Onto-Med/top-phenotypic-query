@@ -146,17 +146,29 @@ public class Severity extends Severities {
     if (sevs.contains(-1)) return -1;
 
     // Determine the highest confirmed severity level across all verifiable observations
+    // (0 if all verifiable values are in range, or 1..n+1 for confirmed out-of-range values)
     int maxSeverity = Collections.max(sevs);
 
-    // If at least one observation could not be checked against its reference range, verify whether
-    // its worst-case severity (assuming it were out of range) could exceed the confirmed
-    // maxSeverity.
-    // If not, the confirmed maxSeverity is already final; otherwise, the result is undecidable.
-    if (res.invalidExtremeVal() != null
-        && checkSeverity(res.invalidExtremeVal(), limType, limits) > maxSeverity) {
-      return sevs.contains(-2) ? -2 : -3;
+    // Check whether an observation with a missing reference range (-2) could, in the worst case
+    // (assuming it were outside its unknown reference range), achieve a higher severity than
+    // maxSeverity. Checked before -3 so missing reference ranges take precedence when both
+    // error types could independently affect the final result.
+    if (res.missingRefExtremeVal() != null
+        && checkSeverity(res.missingRefExtremeVal(), limType, limits) > maxSeverity) {
+      return -2;
     }
 
+    // Check whether an observation with a failed unit conversion (-3) could, in the worst case,
+    // achieve a higher severity than maxSeverity. If an observation with -2 had a benign value
+    // (worst-case severity <= maxSeverity) while an observation with -3 had a critical value
+    // (worst-case severity > maxSeverity), this accurately reports -3 instead of -2.
+    if (res.failedConvExtremeVal() != null
+        && checkSeverity(res.failedConvExtremeVal(), limType, limits) > maxSeverity) {
+      return -3;
+    }
+
+    // All unverified observations (if any) could not surpass maxSeverity even in the worst case,
+    // so maxSeverity is guaranteed to be the final result.
     return maxSeverity;
   }
 }

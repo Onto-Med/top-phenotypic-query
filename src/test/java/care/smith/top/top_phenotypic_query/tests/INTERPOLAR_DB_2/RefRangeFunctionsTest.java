@@ -223,12 +223,34 @@ public class RefRangeFunctionsTest {
         atLeastInDefault, atLeastInDefaultE1, "1", "3", "4", "8", "11", "12", "13", "15", "23");
     assertResults(atLeastInDefault, atLeastInDefaultE0, "2", "18", "19", "22");
     assertResults(obs, obsNotExists, "5");
-    assertResults(atLeastInDefault, atLeastInDefaultE_2, "6", "9", "10", "14", "16", "20");
+    assertResults(atLeastInDefault, atLeastInDefaultE_2, "6", "9", "10", "14", "16", "20", "24");
     assertResults(atLeastInDefault, atLeastInDefaultE_3, "7", "17", "21");
     assertResults(
-        atLeastInDefault, atLeastInDefaultLe_2, "6", "9", "10", "14", "16", "20", "7", "17", "21");
+        atLeastInDefault,
+        atLeastInDefaultLe_2,
+        "6",
+        "9",
+        "10",
+        "14",
+        "16",
+        "20",
+        "7",
+        "17",
+        "21",
+        "24");
     assertResults(
-        atLeastInDefault, atLeastInDefaultE_2_3, "6", "9", "10", "14", "16", "20", "7", "17", "21");
+        atLeastInDefault,
+        atLeastInDefaultE_2_3,
+        "6",
+        "9",
+        "10",
+        "14",
+        "16",
+        "20",
+        "7",
+        "17",
+        "21",
+        "24");
 
     ResultSet rs2 = executeQuery(atLeastIn2);
     assertResult(rs2, "1", atLeastIn2, 1);
@@ -453,12 +475,31 @@ public class RefRangeFunctionsTest {
     assertResults(severityUpper, severityUpperE2, "9", "19", "23");
     assertResults(severityUpper, severityUpperE3, "20");
     assertResults(
-        severityUpper, severityUpperLe_2, "6", "7", "8", "10", "12", "14", "15", "16", "17", "21");
+        severityUpper,
+        severityUpperLe_2,
+        "6",
+        "7",
+        "8",
+        "10",
+        "12",
+        "14",
+        "15",
+        "16",
+        "17",
+        "21",
+        "24");
 
     // Unsorted thresholds (30, 25) must produce identical results
     ResultSet rsUnsorted = executeQuery(severityUpperUnsorted);
     assertResult(rsUnsorted, "19", severityUpperUnsorted, 2);
     assertResult(rsUnsorted, "20", severityUpperUnsorted, 3);
+
+    assertResult(
+        rs,
+        "24",
+        severityUpper,
+        -3); // 26.0 (grade 2) + missing ref 15.0 (worst-case 1 <= 2) + failed conv 35.0 (worst-case
+    // 3 > 2) -> -3
   }
 
   @Test
@@ -768,7 +809,7 @@ public class RefRangeFunctionsTest {
         "22",
         "23");
     assertResults(severitiesUpper, severitiesUpperE1, "2", "3", "4", "13", "19", "22", "23");
-    assertResults(severitiesUpper, severitiesUpperE2, "9", "19", "23");
+    assertResults(severitiesUpper, severitiesUpperE2, "9", "19", "23", "24");
     assertResults(severitiesUpper, severitiesUpperE3, "20");
     assertResults(
         severitiesUpper,
@@ -785,12 +826,21 @@ public class RefRangeFunctionsTest {
         "17",
         "20",
         "21",
-        "23");
+        "23",
+        "24");
 
     // Unsorted thresholds (30, 25) must produce identical results
     ResultSet rsUnsorted = executeQuery(severitiesUpperUnsorted);
     assertResults(rsUnsorted, "19", severitiesUpperUnsorted, 1, 2);
     assertResults(rsUnsorted, "23", severitiesUpperUnsorted, 0, 1, 2, -2);
+
+    assertResults(
+        rs,
+        "24",
+        severitiesUpper,
+        2,
+        -2,
+        -3); // 26.0 (grade 2) + missing ref (-2) + failed conv (-3)
   }
 
   private ResultSet executeQuery(Phenotype target) throws InstantiationException {

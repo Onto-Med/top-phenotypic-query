@@ -28,7 +28,9 @@ VALUES
   ('20', 'Patient/1', 'IMP', '2024-08-01', '2024-08-10', 'einrichtungskontakt', 33),
   ('21', 'Patient/1', 'IMP', '2024-09-01', '2024-09-10', 'einrichtungskontakt', 33),
   ('22', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33),
-  ('23', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33);
+  ('23', 'Patient/1', 'IMP', '2024-10-01', '2024-10-10', 'einrichtungskontakt', 33),
+  ('24', 'Patient/1', 'IMP', '2024-12-01', '2024-12-10', 'einrichtungskontakt', 33);
+  
   
 
 INSERT INTO db2dataprocessor_out.v_observation_last_version (
@@ -134,6 +136,16 @@ VALUES
   ('23a', 'Encounter/23', 'Patient/1', '123', '2024-11-02', 15.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 15.0, 'mg/dL'),
   ('23b', 'Encounter/23', 'Patient/1', '123', '2024-11-03', 22.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 22.0, 'mg/dL'),
   ('23c', 'Encounter/23', 'Patient/1', '123', '2024-11-04', 28.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 28.0, 'mg/dL'),
-  ('23d', 'Encounter/23', 'Patient/1', '123', '2024-11-05', 18.0, 'mg/dL', 'already_reference_unit', NULL, NULL, NULL, NULL, NULL, 18.0, 'mg/dL');
+  ('23d', 'Encounter/23', 'Patient/1', '123', '2024-11-05', 18.0, 'mg/dL', 'already_reference_unit', NULL, NULL, NULL, NULL, NULL, 18.0, 'mg/dL'),
+  
+  -- In INSERT INTO db2dataprocessor_out.v_observation_last_version ergänzt:
+  -- Encounter 24: Severity UPPER mixed errors (-2 benign + -3 critical vs. confirmed grade 2):
+  -- 26.0 (ref=10..20) -> confirmed grade 2 (> 25, <= 30)
+  -- 15.0 (NULL ref, -2) -> worst-case grade 1 (<= 25, harmless since <= 2)
+  -- 35.0 ('kg', -3) -> worst-case grade 3 (> 30, exceeds 2 -> must report -3, not -2)
+  ('24a', 'Encounter/24', 'Patient/1', '123', '2024-12-02', 26.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 26.0, 'mg/dL'),
+  ('24b', 'Encounter/24', 'Patient/1', '123', '2024-12-03', 15.0, 'mg/dL', 'already_reference_unit', NULL, NULL, NULL, NULL, NULL, 15.0, 'mg/dL'),
+  ('24c', 'Encounter/24', 'Patient/1', '123', '2024-12-04', 35.0, 'mg/dL', 'already_reference_unit', 10.0, 'mg/dL', 20.0, 'mg/dL', 'normal', 35.0, 'kg');
+  
   
   
