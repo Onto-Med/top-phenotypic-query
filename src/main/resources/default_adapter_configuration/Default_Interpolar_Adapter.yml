@@ -314,7 +314,11 @@ phenotypeQueries:
           enc.enc_age_at_admission >= 18 AND
           (enc.enc_status IS NULL OR enc.enc_status NOT IN ('planned', 'cancelled', 'entered-in-error', 'unknown')) AND
           (medadm.medadm_status IS NULL OR medadm.medadm_status NOT IN ('not-done', 'entered-in-error')) AND
-          medadm_medication_system || '|' || medadm_medication_code IN ({codes})
+          (CASE
+            WHEN NULLIF(medadm_medication_system, '') IS NOT NULL AND NULLIF(medadm_medication_code, '') IS NOT NULL
+            THEN medadm_medication_system || '|' || medadm_medication_code
+            ELSE NULLIF(medadm_medicationcodeableconcept_system, '') || '|' || NULLIF(medadm_medicationcodeableconcept_code, '')
+          END) IN ({codes})
     startDateTimeIntervalPart: |
           AND
             CASE
@@ -350,7 +354,11 @@ phenotypeQueries:
           enc.enc_age_at_admission >= 18 AND
           (enc.enc_status IS NULL OR enc.enc_status NOT IN ('planned', 'cancelled', 'entered-in-error', 'unknown')) AND
           (medstat.medstat_status IS NULL OR medstat.medstat_status NOT IN ('entered-in-error')) AND
-          medstat_medication_system || '|' || medstat_medication_code IN ({codes})
+          (CASE
+            WHEN NULLIF(medstat_medication_system, '') IS NOT NULL AND NULLIF(medstat_medication_code, '') IS NOT NULL
+            THEN medstat_medication_system || '|' || medstat_medication_code
+            ELSE NULLIF(medstat_medicationcodeableconcept_system, '') || '|' || NULLIF(medstat_medicationcodeableconcept_code, '')
+          END) IN ({codes})
     startDateTimeIntervalPart: |
       AND
         CASE
@@ -381,7 +389,11 @@ phenotypeQueries:
           enc.enc_age_at_admission >= 18 AND
           (enc.enc_status IS NULL OR enc.enc_status NOT IN ('planned', 'cancelled', 'entered-in-error', 'unknown')) AND
           (medreq_status IS NULL OR medreq_status NOT IN ('on-hold', 'cancelled', 'entered-in-error', 'stopped')) AND
-          medreq_medication_system || '|' || medreq_medication_code IN ({codes})
+          (CASE
+            WHEN NULLIF(medreq_medication_system, '') IS NOT NULL AND NULLIF(medreq_medication_code, '') IS NOT NULL
+            THEN medreq_medication_system || '|' || medreq_medication_code
+            ELSE NULLIF(medreq_medicationcodeableconcept_system, '') || '|' || NULLIF(medreq_medicationcodeableconcept_code, '')
+          END) IN ({codes})
     dateTimeIntervalPart: "\nAND medreq_authoredon {operator} {value}"
     output:
       subject: enc_id
