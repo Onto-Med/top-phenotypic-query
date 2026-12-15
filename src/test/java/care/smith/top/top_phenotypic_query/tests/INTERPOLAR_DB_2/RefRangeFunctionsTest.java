@@ -168,6 +168,80 @@ public class RefRangeFunctionsTest {
                   Exp.of(obs), Exp.of(0), Exp.ofConstant(Limit.LOWER.getValue())))
           .get();
 
+  private static final Phenotype allOutLower =
+      new Phe("allOutLower")
+          .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype allOutUpper =
+      new Phe("allOutUpper")
+          .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+
+  // --- Extremum functions (MaxIn / MaxOut / MinIn / MinOut) with explicit Limit ---
+  private static final Phenotype maxInLower =
+      new Phe("maxInLower")
+          .expression(MaxInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype maxOutLower =
+      new Phe("maxOutLower")
+          .expression(MaxOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype minInUpper =
+      new Phe("minInUpper")
+          .expression(MinInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype minOutUpper =
+      new Phe("minOutUpper")
+          .expression(MinOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+
+  // --- 2- & 3-argument count functions (AtLeast* / AtMost*) with explicit Limit ---
+  private static final Phenotype atLeastInUpper =
+      new Phe("atLeastInUpper")
+          .expression(AtLeastInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype atLeastOut2Lower =
+      new Phe("atLeastOut2Lower")
+          .expression(
+              AtLeastOutOfRefRange.of(
+                  Exp.of(obs), Exp.of(2), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+  private static final Phenotype atMostIn0Upper =
+      new Phe("atMostIn0Upper")
+          .expression(
+              AtMostInRefRange.of(Exp.of(obs), Exp.of(0), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype atMostIn1Upper =
+      new Phe("atMostIn1Upper")
+          .expression(
+              AtMostInRefRange.of(Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.UPPER.getValue())))
+          .get();
+  private static final Phenotype atMostOut1Lower =
+      new Phe("atMostOut1Lower")
+          .expression(
+              AtMostOutOfRefRange.of(
+                  Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.LOWER.getValue())))
+          .get();
+
+  private static final Phenotype invalidAtLeast =
+      new Phe("invalidAtLeast").expression(AtLeastInRefRange.of(obs, 0)).get();
+  private static final Phenotype invalidAtMost =
+      new Phe("invalidAtMost").expression(AtMostInRefRange.of(obs, -1)).get();
+
+  private static final Phenotype invalidSeverityBoth =
+      new Phe("invalidSeverityBoth")
+          .expression(
+              Severity.of(
+                  Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
+          .get();
+
+  private static final Phenotype invalidSeveritiesBoth =
+      new Phe("invalidSeveritiesBoth")
+          .expression(
+              Severities.of(
+                  Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
+          .get();
+
   @Test
   void allInRefRangeAllReturnValues() throws InstantiationException {
     ResultSet rs = executeQuery(allIn);
@@ -539,15 +613,6 @@ public class RefRangeFunctionsTest {
     // Encounter 12: 50.0 (ref [10..null]), 2.0 (ref [null..20]) -> one-sided IN_RANGE
     // Encounter 22: 8.0 (ref [10..null]), 22.0 (ref [null..20]) -> one-sided OUT_OF_RANGE
 
-    Phenotype allOutLower =
-        new Phe("allOutLower")
-            .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
-            .get();
-    Phenotype allOutUpper =
-        new Phe("allOutUpper")
-            .expression(AllOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
-
     ResultSet rsAllOutLower = executeQuery(allOutLower);
     assertResult(rsAllOutLower, "3", allOutLower, 0); // all >= 10 -> none out of lower
     assertResult(rsAllOutLower, "2", allOutLower, 0); // 25.0 >= 10 -> in lower -> 0
@@ -566,24 +631,6 @@ public class RefRangeFunctionsTest {
         "22",
         allOutUpper,
         0); // 22.0 > 20 (out), 22a (8.0 <= 10) inferred IN_RANGE -> 0
-
-    // --- Extremum functions (MaxIn / MaxOut / MinIn / MinOut) with explicit Limit ---
-    Phenotype maxInLower =
-        new Phe("maxInLower")
-            .expression(MaxInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
-            .get();
-    Phenotype maxOutLower =
-        new Phe("maxOutLower")
-            .expression(MaxOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.LOWER.getValue())))
-            .get();
-    Phenotype minInUpper =
-        new Phe("minInUpper")
-            .expression(MinInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
-    Phenotype minOutUpper =
-        new Phe("minOutUpper")
-            .expression(MinOutOfRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
 
     // Encounter 3: max=25.0 (in lower [>=10] -> MaxInLower=1, MaxOutLower=0)
     ResultSet rsMaxInLower = executeQuery(maxInLower);
@@ -611,34 +658,6 @@ public class RefRangeFunctionsTest {
     assertResult(rsMinOutUpper, "2", minOutUpper, 0);
     assertResult(rsMinOutUpper, "12", minOutUpper, 0);
     assertResult(rsMinOutUpper, "22", minOutUpper, 0); // min=8.0 <= 10.0 -> inferred IN_RANGE -> 0
-
-    // --- 2- & 3-argument count functions (AtLeast* / AtMost*) with explicit Limit ---
-    Phenotype atLeastInUpper =
-        new Phe("atLeastInUpper")
-            .expression(AtLeastInRefRange.of(Exp.of(obs), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
-    Phenotype atLeastOut2Lower =
-        new Phe("atLeastOut2Lower")
-            .expression(
-                AtLeastOutOfRefRange.of(
-                    Exp.of(obs), Exp.of(2), Exp.ofConstant(Limit.LOWER.getValue())))
-            .get();
-    Phenotype atMostIn0Upper =
-        new Phe("atMostIn0Upper")
-            .expression(
-                AtMostInRefRange.of(Exp.of(obs), Exp.of(0), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
-    Phenotype atMostIn1Upper =
-        new Phe("atMostIn1Upper")
-            .expression(
-                AtMostInRefRange.of(Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.UPPER.getValue())))
-            .get();
-    Phenotype atMostOut1Lower =
-        new Phe("atMostOut1Lower")
-            .expression(
-                AtMostOutOfRefRange.of(
-                    Exp.of(obs), Exp.of(1), Exp.ofConstant(Limit.LOWER.getValue())))
-            .get();
 
     // Encounter 22 (8.0 [10..null], 22.0 [null..20]):
     // UPPER: 8.0 <= 10.0 -> inferred IN_RANGE (1 hit), 22.0 > 20.0 -> OUT_OF_RANGE (1 miss)
@@ -715,31 +734,11 @@ public class RefRangeFunctionsTest {
 
   @Test
   void invalidSecondArgumentThrowsException() throws InstantiationException {
-    Phenotype invalidAtLeast =
-        new Phe("invalidAtLeast").expression(AtLeastInRefRange.of(obs, 0)).get();
-    Phenotype invalidAtMost =
-        new Phe("invalidAtMost").expression(AtMostInRefRange.of(obs, -1)).get();
     assertThrows(RuntimeException.class, () -> executeQuery(invalidAtLeast));
     assertThrows(RuntimeException.class, () -> executeQuery(invalidAtMost));
-
     assertThrows(IllegalArgumentException.class, () -> Severity.of(obs, Limit.BOTH, 10, 20));
-
-    Phenotype invalidSeverityBoth =
-        new Phe("invalidSeverityBoth")
-            .expression(
-                Severity.of(
-                    Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
-            .get();
     assertThrows(RuntimeException.class, () -> executeQuery(invalidSeverityBoth));
-
     assertThrows(IllegalArgumentException.class, () -> Severities.of(obs, Limit.BOTH, 10, 20));
-
-    Phenotype invalidSeveritiesBoth =
-        new Phe("invalidSeveritiesBoth")
-            .expression(
-                Severities.of(
-                    Exp.of(obs), Exp.ofConstant(Limit.BOTH.getValue()), Exp.of(10), Exp.of(20)))
-            .get();
     assertThrows(RuntimeException.class, () -> executeQuery(invalidSeveritiesBoth));
   }
 
