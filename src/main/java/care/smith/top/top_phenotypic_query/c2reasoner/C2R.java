@@ -17,6 +17,9 @@ import care.smith.top.top_phenotypic_query.c2reasoner.constants.LeC;
 import care.smith.top.top_phenotypic_query.c2reasoner.constants.LtC;
 import care.smith.top.top_phenotypic_query.c2reasoner.constants.Now;
 import care.smith.top.top_phenotypic_query.c2reasoner.constants.Pi;
+import care.smith.top.top_phenotypic_query.c2reasoner.constants.RefBothLimits;
+import care.smith.top.top_phenotypic_query.c2reasoner.constants.RefLowerLimit;
+import care.smith.top.top_phenotypic_query.c2reasoner.constants.RefUpperLimit;
 import care.smith.top.top_phenotypic_query.c2reasoner.constants.Today;
 import care.smith.top.top_phenotypic_query.c2reasoner.constants.True;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.FunctionEntity;
@@ -64,6 +67,18 @@ import care.smith.top.top_phenotypic_query.c2reasoner.functions.date_time.Starts
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.date_time.TimeDistance;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.encounter.EncAge;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.encounter.EncType;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AllInRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AllOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtLeastInRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtLeastOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtMostInRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.AtMostOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxInRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MaxOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinInRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.MinOutOfRefRange;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severities;
+import care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range.Severity;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.CutFirst;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.CutLast;
 import care.smith.top.top_phenotypic_query.c2reasoner.functions.set.Empty;
@@ -116,6 +131,9 @@ public class C2R {
     addConstant(GeC.get());
     addConstant(LtC.get());
     addConstant(LeC.get());
+    addConstant(RefBothLimits.get());
+    addConstant(RefLowerLimit.get());
+    addConstant(RefUpperLimit.get());
     addFunction(Add.get());
     addFunction(Subtract.get());
     addFunction(Multiply.get());
@@ -170,6 +188,18 @@ public class C2R {
     addFunction(ForEach.get());
     addFunction(Duration.get());
     addFunction(Round.get());
+    addFunction(AllInRefRange.get());
+    addFunction(AllOutOfRefRange.get());
+    addFunction(AtLeastInRefRange.get());
+    addFunction(AtLeastOutOfRefRange.get());
+    addFunction(AtMostInRefRange.get());
+    addFunction(AtMostOutOfRefRange.get());
+    addFunction(MaxInRefRange.get());
+    addFunction(MaxOutOfRefRange.get());
+    addFunction(MinInRefRange.get());
+    addFunction(MinOutOfRefRange.get());
+    addFunction(Severity.get());
+    addFunction(Severities.get());
   }
 
   public MathContext getMathContext() {

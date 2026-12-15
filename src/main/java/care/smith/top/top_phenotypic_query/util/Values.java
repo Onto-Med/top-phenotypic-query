@@ -95,7 +95,8 @@ public class Values {
 
   private static String fieldsToString(Map<String, Value> fields) {
     String str = "";
-    for (String name : fields.keySet()) str += "|" + name + "=" + getStringValue(fields.get(name));
+    for (String name : fields.keySet())
+      str += "|" + name + "=" + toStringWithoutFields(fields.get(name));
     return str;
   }
 
@@ -278,6 +279,18 @@ public class Values {
     Map<String, Value> fields = v.getFields();
     if (fields == null) return null;
     return fields.get(fieldName);
+  }
+
+  public static BigDecimal getFieldNumberValue(Value v, String fieldName) {
+    Value val = getField(v, fieldName);
+    if (val == null) return null;
+    return getNumberValue(val);
+  }
+
+  public static String getFieldStringValue(Value v, String fieldName) {
+    Value val = getField(v, fieldName);
+    if (val == null) return null;
+    return getStringValue(val);
   }
 
   public static boolean hasDateTime(Value v) {
