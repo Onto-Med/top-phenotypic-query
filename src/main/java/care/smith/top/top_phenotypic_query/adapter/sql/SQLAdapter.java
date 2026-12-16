@@ -2,7 +2,6 @@ package care.smith.top.top_phenotypic_query.adapter.sql;
 
 import module java.base;
 import module java.sql;
-import java.sql.Timestamp;
 
 import care.smith.top.model.Code;
 import care.smith.top.model.CodeSystem;
@@ -26,6 +25,7 @@ import care.smith.top.top_phenotypic_query.search.SubjectSearch;
 import care.smith.top.top_phenotypic_query.util.DateUtil;
 import care.smith.top.top_phenotypic_query.util.Phenotypes;
 import care.smith.top.top_phenotypic_query.util.builder.Val;
+import java.sql.Timestamp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

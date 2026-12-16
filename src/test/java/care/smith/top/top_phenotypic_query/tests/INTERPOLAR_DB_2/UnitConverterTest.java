@@ -172,8 +172,7 @@ class UnitConverterTest {
 
       // Body height: 180 cm = 1.8 m
       assertEquals(
-          Optional.of(new BigDecimal("1.8")),
-          converter.convert(new BigDecimal("180"), "cm", "m"));
+          Optional.of(new BigDecimal("1.8")), converter.convert(new BigDecimal("180"), "cm", "m"));
     }
 
     /**
@@ -239,8 +238,7 @@ class UnitConverterTest {
     @Test
     void handlesZeroValueCorrectly() {
       assertEquals(
-          Optional.of(BigDecimal.ZERO),
-          converter.convert(new BigDecimal("0.00"), "mg/dL", "g/L"));
+          Optional.of(BigDecimal.ZERO), converter.convert(new BigDecimal("0.00"), "mg/dL", "g/L"));
     }
 
     /**
