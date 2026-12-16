@@ -6,4 +6,5 @@ care.smith.top.top_phenotypic_query.c2reasoner.functions.bool
 care.smith.top.top_phenotypic_query.c2reasoner.functions.comparison
 care.smith.top.top_phenotypic_query.c2reasoner.functions.date_time
 care.smith.top.top_phenotypic_query.c2reasoner.functions.encounter
+care.smith.top.top_phenotypic_query.c2reasoner.functions.ref_range
 care.smith.top.top_phenotypic_query.c2reasoner.functions.set
